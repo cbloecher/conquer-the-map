@@ -1,0 +1,17 @@
+{
+  "infantry": {"src": "units/infantry.svg", "label": "Infanterie"},
+  "tank": {"src": "units/tank.svg", "label": "Panzer"},
+  "hq": {"src": "buildings/hq.svg", "label": "Hauptquartier"},
+  "tower": {"src": "buildings/tower.svg", "label": "Geschützturm"},
+  "supply": {"src": "units/supply.svg", "label": "Versorger"},
+  "hill": {"src": "terrain/hill.svg", "label": "Hill"},
+  "source": {"src": "terrain/source.svg", "label": "Rohstoffquelle"},
+  "rock": {"src": "terrain/rock.svg", "label": "Fels"},
+  "anti-tank": {"src": "units/anti-tank.svg", "label": "Panzerabwehr"},
+  "artillery": {"src": "units/artillery.svg", "label": "Artillerie"},
+  "collector": {"src": "units/collector.svg", "label": "Sammler"},
+  "worker": {"src": "units/worker.svg", "label": "Werker"},
+  "station": {"src": "buildings/station.svg", "label": "Versorgungsstation"},
+  "wreck": {"src": "terrain/wreck.svg", "label": "Wrack"},
+  "construction": {"src": "terrain/construction.svg", "label": "Baustelle"}
+}

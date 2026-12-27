@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modern Military – Symbolvorschau</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--c1:#66ceff;--c2:#ff8777;--c3:#c4ed82;--c4:#d9a8ff}
+*{box-sizing:border-box}
+body{margin:0;background:#101a18;color:#e2eee9;font:14px/1.5 system-ui,sans-serif}
+header,h2,.note,.controls{padding:0 12px}
+h1{font-size:20px;margin:14px 0 0}h2{font-size:17px;margin:28px 0 4px}
+p{margin:4px 0 12px;color:#a1b5b0;max-width:70ch}
+.controls{display:flex;flex-wrap:wrap;gap:8px 16px}
+.controls label{display:flex;align-items:center;gap:6px}
+input{width:44px;height:32px;padding:2px;background:#1d302d;border:1px solid #415650;border-radius:6px}
+#status{font-weight:600}#status.bad{color:#ff9486}
+#motifs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;padding:0 12px}
+h3{font-size:14px;margin:0 0 4px}h3 code{color:#a1b5b0;font-weight:400}
+.band{display:flex;align-items:center;gap:8px;padding:8px}
+.a{background:#182c29}.b{background:#31493f}
+.sym{display:block;flex:none;background:currentColor;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat}
+.token{display:grid;place-items:center;flex:none;border-radius:50%;background:#102020;border:solid currentColor}
+.sizes{display:flex;gap:8px;padding:0 8px;color:#a1b5b0;font-size:12px}
+.sizes span{text-align:center;flex:none}
+#map{position:relative;width:360px;height:300px;overflow:hidden;background:radial-gradient(#31493f,#182c29)}
+.marker{position:absolute;width:31.2px;height:31.2px;transform:translate(-50%,-50%)}
+.marker .token{width:100%;height:100%;border-width:1.8px}
+.hp{position:absolute;left:4.8px;top:33px;height:2.4px;background:currentColor}
+.selected::before{content:"";position:absolute;inset:-4.8px;border:1.2px solid #fff;border-radius:50%}
+#pairs{display:grid;gap:12px;padding:0 12px}
+#pairs .band{gap:8px}
+</style>
+</head>
+<body>
+<header><h1>Modern Military</h1><p id="status" role="status">Symbole werden geladen …</p></header>
+<div class="controls">
+<label><input type="color" data-c="1" value="#66ceff">Blau</label>
+<label><input type="color" data-c="2" value="#ff8777">Koralle</label>
+<label><input type="color" data-c="3" value="#c4ed82">Farbe 3</label>
+<label><input type="color" data-c="4" value="#d9a8ff">Farbe 4</label>
+</div>
+<h2>Gruppe in Spielgröße</h2>
+<p class="note">20 Marker auf 360 px Kartenbreite. Ring 31 px, Zeichen 20 px, mit HP-Leiste und einem ausgewählten Marker. Alle vier Spielerfarben, oben änderbar.</p>
+<div id="map"></div>
+<h2>Verwechslungspaare</h2>
+<p class="note">Gleiche Farbe, je 48, 20 und 16 px.</p>
+<div id="pairs"></div>
+<h2>Alle Motive</h2>
+<p class="note">16, 24, 32 und 48 px auf beiden Kartenhintergründen.</p>
+<div id="motifs"></div>
+<script type="module">
+const $=id=>document.getElementById(id), sizes=[16,24,32,48]
+const terrain={hill:'#dfeca0',source:'#f3bd64',rock:'#81928b',wreck:'#c3cec8'}
+const el=(tag,cls,parent)=>{const e=document.createElement(tag);if(cls)e.className=cls;parent?.append(e);return e}
+let art
+function sym(key,size,parent){
+ const e=el('span','sym',parent)
+ e.style.width=e.style.height=size+'px'
+ e.style.setProperty('--m',`url("${new URL(art[key].src,document.baseURI)}")`)
+ return e
+}
+function token(key,size,color,parent){
+ const e=el('span','token',parent), d=size*1.56
+ Object.assign(e.style,{width:d+'px',height:d+'px',borderWidth:size*.09+'px',color})
+ sym(key,size,e)
+}
+function show(key,size,color,parent){
+ if(terrain[key])sym(key,size,parent).style.color=color
+ else token(key,size,color,parent)
+}
+for(const i of document.querySelectorAll('[data-c]'))
+ i.oninput=()=>document.documentElement.style.setProperty('--c'+i.dataset.c,i.value)
+try{
+ const r=await fetch('manifest.json')
+ if(!r.ok)throw Error('manifest.json: HTTP '+r.status)
+ art=await r.json()
+ const bad=[]
+ await Promise.all(Object.entries(art).map(([k,v])=>new Promise(done=>{
+  const i=new Image
+  i.onload=()=>{if(i.naturalWidth!==64||i.naturalHeight!==64)bad.push(k);done()}
+  i.onerror=()=>{bad.push(k);done()}
+  i.src=v.src
+ })))
+ for(const [key,{label,src}] of Object.entries(art)){
+  const card=el('section','',$('motifs')), h=el('h3','',card)
+  h.append(label+' ');el('code','',h).textContent=key
+  for(const color of terrain[key]?[terrain[key]]:['var(--c1)','var(--c2)'])
+   for(const bg of ['a','b']){
+    const band=el('div','band '+bg,card)
+    for(const s of sizes)show(key,s,color,band)
+   }
+  const row=el('div','sizes',card)
+  for(const s of sizes){const x=el('span','',row);x.textContent=s;x.style.width=(terrain[key]?s:s*1.56)+'px'}
+ }
+ for(const set of [['tank','artillery','tower'],['collector','supply','station'],['hq','station'],['source','rock','wreck']]){
+  const box=el('section','',$('pairs'))
+  el('h3','',box).textContent=set.map(k=>art[k].label).join(' / ')
+  const band=el('div','band a',box)
+  for(const s of [48,20,16])for(const k of set)sym(k,s,band).style.color='var(--c1)'
+ }
+ // Feste Positionen, einschließlich dreier absichtlicher Überlappungen.
+ const kinds=['hq','infantry','tank','supply','artillery','infantry','anti-tank','tower','collector','worker','tank','station','infantry','supply','tower','artillery','collector','anti-tank','worker','hq']
+ const at=[[36,36],[92,48],[116,60],[176,34],[236,52],[300,34],[330,84],[48,106],[104,122],[160,106],[186,118],[250,118],[302,146],[40,180],[98,196],[158,184],[218,190],[242,202],[318,212],[180,256]]
+ kinds.forEach((k,i)=>{
+  const m=el('div','marker'+(i===9?' selected':''),$('map'))
+  Object.assign(m.style,{left:at[i][0]+'px',top:at[i][1]+'px',color:`var(--c${i%4+1})`})
+  const t=el('span','token',m);sym(k,20,t)
+  el('span','hp',m).style.width=21.6*(1-(i*7%10)/12)+'px'
+ })
+ $('status').textContent=bad.length?'Fehler bei: '+bad.join(', '):Object.keys(art).length+' Symbole geladen'
+ $('status').className=bad.length?'bad':''
+}catch(e){
+ $('status').className='bad'
+ $('status').textContent='Laden fehlgeschlagen ('+e.message+'). Die Seite über den Entwicklungsserver öffnen, nicht als lokale Datei.'
+}
+</script>
+</body>
+</html>
