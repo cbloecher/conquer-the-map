@@ -1,9 +1,13 @@
 import asyncio
 from hashlib import sha256
 from contextlib import asynccontextmanager, suppress
+import logging
 import os
 import secrets
+import sqlite3
 from typing import Literal
+
+from psycopg import Error as PostgresError
 
 from fastapi import Depends, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 
@@ -12,10 +16,22 @@ from engine.battle import Global, Mission, Profile, Route, Side, Weapon, advance
 from engine.world import Model, Name, Rules, Scenario, State
 
 
+logger = logging.getLogger(__name__)
+
+
+def retryable_tick_error(error):
+    # Retry only failures for which the database rejected the write.
+    if isinstance(error, sqlite3.Error):
+        code = getattr(error, "sqlite_errorcode", None)
+        return code is not None and (code & 0xFF) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+    return error.sqlstate in ("40001", "40P01", "55P03")
+
+
 async def clock(app):
     loop = asyncio.get_running_loop()
     previous = loop.time()
     remainder = 0.0
+    failures = 0
     while True:
         await asyncio.sleep(.025)
         now = loop.time()
@@ -25,13 +41,28 @@ async def clock(app):
             for _ in range(min(10, int(remainder * 10))):
                 candidate = state.model_copy(deep=True)
                 candidate.advance(1)
-                app.state.store.save(candidate, "clock")
+                try:
+                    app.state.store.save(candidate, "clock")
+                except (sqlite3.Error, PostgresError) as error:
+                    failures += 1
+                    remainder = 0.0
+                    if retryable_tick_error(error) and failures < 4:
+                        logger.warning("Tick %s konnte nicht gespeichert werden. Neuer Versuch folgt.", candidate.tick)
+                        await asyncio.sleep(.2)
+                    else:
+                        logger.exception("Spieluhr bei Tick %s wegen Speicherfehler pausiert", state.tick)
+                        paused = state.model_copy(update={"status": "paused"})
+                        app.state.world = paused
+                    now = loop.time()
+                    break
+                failures = 0
                 app.state.world = state = candidate
                 remainder -= .1
                 if state.status == "ended":
                     break
         else:
             remainder = 0
+            failures = 0
         previous = now
 
 
@@ -41,9 +72,10 @@ async def lifespan(app):
     app.state.world = app.state.store.load()
     # Recover old journals under their original rules before enabling HQ fire.
     battle = app.state.world.battle
-    if battle and not battle.hq_pool_fire:
+    if battle and (not battle.hq_pool_fire or not battle.exhaustion_rule):
         battle.hq_pool_fire = True
-        app.state.store.save(app.state.world, "enable hq pool fire")
+        battle.exhaustion_rule = True
+        app.state.store.save(app.state.world, "activate current battle rules")
     app.state.task = asyncio.create_task(clock(app))
     try:
         yield
@@ -207,6 +239,7 @@ async def command(cmd: Command, role=Depends(developer)):
                 state.status = "paused"
                 if state.battle:
                     state.battle.hq_pool_fire = True
+                    state.battle.exhaustion_rule = True
             case "activate":
                 if state.status != "paused" or cmd.version is None:
                     raise HTTPException(409, "Version auswählen und zuerst pausieren")

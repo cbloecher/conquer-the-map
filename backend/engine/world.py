@@ -129,6 +129,8 @@ class State(Model):
             battle = data["battle"]
             # Cosmetic events are derived during replay and excluded from legacy checksums.
             del battle["events"], battle["event_sequence"], battle["event_generation"]
+            if not battle["exhaustion_rule"]:
+                del battle["exhaustion_rule"]
             if not battle["hq_pool_fire"]:
                 del battle["hq_pool_fire"]
             if battle["economy"] is None:

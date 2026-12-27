@@ -276,7 +276,7 @@ function edit(){
 <option value="modern-military-3d">3D-Figuren</option>
 <option value="contrast">Kontrastkarte</option>
 </select></label>
-<span aria-live="polite">{{skinPending?'Wird übernommen …':notice}}</span>
+<span aria-live="polite">{{skinPending?'Wird übernommen …':notice==='Skinset übernommen'?notice:''}}</span>
 </div>
 <Field :flipped="false" :skin="world.skin" :events="world.battle?.events" :run="world.battle?.event_generation" :route="admin&&history?routes?.units[selected]:null" @target="world.battle&&(mapTarget={id:$event})" :points="points" :drawing="drawing" @point="points.length<12&&points.push($event)" :scene="scene" :selected="selected" @select="selected=$event"/>
 <footer v-if="unit"><div><small>{{unit.side==='blue'?'BLAU':'ROT'}} / {{selected}}</small><h2>{{kind.name}}</h2></div><code>{{unit.hp}} / {{kind.hp}} HP<br>{{unit.x}} · {{unit.y}}</code></footer>

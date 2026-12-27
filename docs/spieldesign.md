@@ -39,6 +39,8 @@ Zustandswechsel:
 
 Alternative Siegbedingungen konfigurierbar für Balancing: HQ-Ausfall allein, dauerhafte gegnerische Besetzung, maximale Rückeroberungszeit. Die Kombination/Präzedenz der Siegbedingungen muss explizit festgelegt werden; Gleichstände und Fälle, in denen nur Nicht-Kampfeinheiten überleben, sind als Test-/Balancingfälle zu behandeln.
 
+Im Trainings- und LAN-Gefecht mit sofortigem HQ-Ausfall scheidet auch eine Partei aus, die keine Einheiten im Feld oder Pool mehr hat und keine Produktion mehr finanzieren kann. Eine bereits bezahlte laufende Produktion hält sie im Spiel. Scheiden alle im selben Tick aus, endet das Gefecht unentschieden.
+
 Optionales Zeitlimit, Punktelimit, vorzeitige Aufgabe und gemeinschaftlich beschlossenes Unentschieden. Bei Zeitlimit ist eine nachvollziehbare konfigurierbare Wertung festzulegen, etwa Hill-Kontrollzeit, Einheiten-/Gebäudewert, Rohstoffbestand. Keine fest ausbalancierte Gewichtung vereinbart. Sudden Death später.
 
 **Capture the Flag entfällt vollständig aus der aktuellen MVP- und Ausbauplanung.** Frühere Überlegungen wurden durch Hill und HQ ersetzt; keine Flaggenregeln, -symbole oder -statistiken umsetzen.

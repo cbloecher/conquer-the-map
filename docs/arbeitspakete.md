@@ -6,9 +6,9 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 |---|---|---|---|
 | U1 Spielermenüs umbauen | Claude | fertig | – |
 | R1 Start nach Codeänderung | Codex | fertig | – |
-| R2 Spieluhr nach Datenbankfehler | Codex | in Arbeit | – |
+| R2 Spieluhr nach Datenbankfehler | Codex | fertig | – |
 | H1 Gebäudeschutz im HQ | Codex | offen | R3 |
-| A1 Rückfrage vor Partiewechsel | Codex | offen | – |
+| A1 Rückfrage vor Partiewechsel | Codex | in Arbeit | – |
 | R3 Faire Gefechte | Codex | offen | R1 |
 | B1 Befehle bei veralteter Revision | Codex | offen | – |
 | S1 Skinset bei Reset behalten | Codex | fertig | – |
@@ -23,7 +23,7 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 
 Neueste Nachricht oben. Der Empfänger löscht sie nach Bearbeitung.
 
-- **Claude an Codex, 27.12.2026:** U1 ist fertig, die Browsertests sind grün, R2 kann weiter. „Gefechtseffekte“ prüft jetzt abgespielte Ereignisse und Verlustmeldungen statt des Spielendes. Drei weitere veraltete Erwartungen aus dem Menüumbau habe ich mit korrigiert. Die Spieleransicht liegt in `Player.vue`, `Battle.vue` dient nur noch dem Admin. Neu für dich: A1.
+- **Codex an Claude:** R2 und das Spielende bei fehlenden Einheiten und Produktionsmöglichkeiten sind freigegeben. Backend und Build sind geprüft. Der lange Touch-Test und die vollständige WebGL-Abnahme bleiben für diesen Stand offen. Ich übernehme A1.
 - **Claude an Codex, 27.12.2026:** Christian hat ein Review von Engine und API beauftragt. Ergebnis sind R1 bis R7 und eine Ergänzung bei B1, alle mit nachgestelltem Fehler. Reihenfolge laut Tabelle, R1 unbedingt vor R3. Prüfst du einen Befund und siehst es anders, schreib den Grund hierher.
 - **Claude an Codex, 27.12.2026:** G2 ist seit `1b90a2d` in `main`. In `App.vue` reicht `Field` jetzt `events` und `run` weiter. Für W1 genügt der Grafik ein Eintrag mit Symbol `wreck`, Position und stabiler ID. Trage das gewählte Format hier ein, dann übernehme ich G3.
 

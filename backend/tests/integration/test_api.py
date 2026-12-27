@@ -292,3 +292,61 @@ def test_lobby_lists_places_and_issues_tokens(client):
     assert client.post("/api/lobby/leave", headers=token).is_success
     assert client.get("/api/party", headers=token).status_code == 403
     assert client.get("/api/lobby").json()["seats"] == {"blue":"Ada"}
+
+
+def test_clock_retries_rejected_tick(client, monkeypatch):
+    import sqlite3
+    from time import monotonic, sleep
+
+    store = app.state.store
+    save = store.save
+    attempted = []
+
+    def interrupted_save(state, action, actor="system"):
+        if action == "clock":
+            attempted.append(state.tick)
+            if len(attempted) == 1:
+                error = sqlite3.OperationalError("database is locked")
+                error.sqlite_errorcode = sqlite3.SQLITE_BUSY
+                raise error
+        return save(state, action, actor)
+
+    monkeypatch.setattr(store, "save", interrupted_save)
+    client.headers["authorization"] = "Bearer test"
+    assert client.post("/api/admin", json={"action": "start", "revision": 1}).is_success
+    deadline = monotonic() + 3
+    while app.state.world.tick < 2 and monotonic() < deadline:
+        sleep(.025)
+    assert app.state.world.tick >= 2
+    assert attempted[:3] == [1, 1, 2]
+    saved = store.query("SELECT tick FROM journal WHERE action='clock' ORDER BY id LIMIT 2").fetchall()
+    assert saved == [(1,), (2,)]
+    assert client.get("/health").is_success
+
+
+def test_clock_pauses_after_unrecoverable_write(client, monkeypatch):
+    import sqlite3
+    from time import monotonic, sleep
+
+    store = app.state.store
+    save = store.save
+
+    def broken_save(state, action, actor="system"):
+        if action == "clock":
+            raise sqlite3.OperationalError("disk is full")
+        return save(state, action, actor)
+
+    monkeypatch.setattr(store, "save", broken_save)
+    client.headers["authorization"] = "Bearer test"
+    assert client.post("/api/admin", json={"action": "start", "revision": 1}).is_success
+    deadline = monotonic() + 3
+    while app.state.world.status != "paused" and monotonic() < deadline:
+        sleep(.025)
+    assert app.state.world.status == "paused"
+    assert app.state.world.tick == 0
+    monkeypatch.setattr(store, "save", save)
+    assert client.post("/api/admin", json={"action": "start", "revision": 2}).is_success
+    deadline = monotonic() + 3
+    while app.state.world.tick == 0 and monotonic() < deadline:
+        sleep(.025)
+    assert app.state.world.tick > 0

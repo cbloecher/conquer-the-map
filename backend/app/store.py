@@ -29,6 +29,7 @@ def training(seed, scripted=False, river=False, economy=False):
     state.battle = Battle.model_validate_json((ROOT / "scenarios/p1.json").read_text())
     state.battle.scripted = scripted
     state.battle.hq_pool_fire = True
+    state.battle.exhaustion_rule = True
     if economy:
         from engine.battle import Weapon
         from engine.economy import Economy, Recipe

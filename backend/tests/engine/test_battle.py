@@ -412,3 +412,27 @@ def test_mission_infantry_fires_when_enemy_blocks_hill_route():
     assert blue.y == 440
     assert red.hp == 75
     assert any(event.source == "blue_1" for event in state.battle.events if event.type == "shot")
+
+
+def test_exhaustion_ends_game_without_hq_loss():
+    state = training(42, economy=True)
+    state.battle.pool.clear()
+    state.advance(1)
+    assert state.status == "ended"
+    assert state.battle.winner == "unentschieden"
+    assert all(unit.hp > 0 for unit in state.scene.objects.values())
+
+
+def test_stock_or_paid_production_prevents_elimination():
+    state = training(42, economy=True)
+    state.battle.pool.clear()
+    economy = state.battle.economy
+    economy.stock["blue"] = economy.stock["red"] = economy.recipes["rifle"].cost
+    economy.enqueue("blue", "rifle", 1)
+    state.advance(2)
+    assert state.status != "ended"
+    assert economy.queue["blue"][0].finishes
+    assert economy.stock["blue"] == 0
+    economy.stock["red"] = 0
+    state.advance(1)
+    assert state.battle.winner == "blue"

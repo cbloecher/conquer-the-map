@@ -95,6 +95,7 @@ class Battle(Record):
     winner: str = ""
     scripted: bool = False
     hq_pool_fire: bool = False
+    exhaustion_rule: bool = False
     overrides: dict[Side, Global] = {}
 
 
@@ -262,6 +263,19 @@ def target(objects, unit, weapon, rocks):
     return min(choices)[2] if choices else None
 
 
+def has_forces(battle, objects, side):
+    if any(unit.side == side and unit.kind != "base" for unit in objects.values()):
+        return True
+    if any(key.startswith(side + "_") for key in battle.pool):
+        return True
+    economy = battle.economy
+    if economy is None:
+        return False
+    if any(item.finishes is not None for item in economy.queue[side]):
+        return True
+    return any(recipe.cost <= economy.stock[side] for recipe in economy.recipes.values())
+
+
 def advance(state, diagnostics=None):
     b = state.battle
     objects = state.scene.objects
@@ -269,6 +283,18 @@ def advance(state, diagnostics=None):
         for side in ("blue", "red"):
             dispatch(state, side, "rifle", 2, "hill", "direct")
             dispatch(state, side, "armor", 2, "attack", "direct")
+    elif b.scripted and b.exhaustion_rule:
+        # The test parties commit remaining reserves after losing their field army.
+        for side in ("blue", "red"):
+            if any(unit.side == side and unit.kind != "base" for unit in objects.values()):
+                continue
+            reserve = Counter(kind for key, kind in b.pool.items() if key.startswith(side + "_"))
+            if reserve:
+                try:
+                    dispatch_package(state, side, reserve, "attack")
+                except ValueError as error:
+                    if str(error) != "HQ-Ausgang blockiert":
+                        raise
     hill = next(t for t in state.scene.terrain if t.kind == "hill")
     rocks = tuple((t.x,t.y,t.radius) for t in state.scene.terrain if t.kind == "rock")
     terrain = tuple(t for t in state.scene.terrain if t.kind in ("rock","river"))
@@ -458,7 +484,12 @@ def advance(state, diagnostics=None):
     status = next(iter(sides)) if len(sides)==1 else "umkämpft" if sides else "neutral"
     b.control_ticks = (b.control_ticks+1 if status==b.hill else 1) if len(sides)==1 else 0
     b.hill = status
-    alive = [s for s in ("blue","red") if objects["hq_"+s].hp]
+    alive = [
+        side for side in ("blue", "red")
+        if objects["hq_" + side].hp and (
+            not b.exhaustion_rule or has_forces(b, objects, side)
+        )
+    ]
     if len(alive)<2:
         b.winner = alive[0] if alive else "unentschieden"
         state.status = "ended"
