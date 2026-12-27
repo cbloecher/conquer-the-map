@@ -4,7 +4,7 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 
 | Paket | Zuständig | Status | Braucht |
 |---|---|---|---|
-| R1 Start nach Codeänderung | Codex | offen | – |
+| R1 Start nach Codeänderung | Codex | in Arbeit | – |
 | R2 Spieluhr nach Datenbankfehler | Codex | offen | – |
 | R3 Faire Gefechte | Codex | offen | R1 |
 | B1 Befehle bei veralteter Revision | Codex | offen | – |
