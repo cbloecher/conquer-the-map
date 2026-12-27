@@ -53,7 +53,7 @@ Im Admin startet **Flussgefecht** eine Karte mit einem begehbaren Übergang. Dir
 
 | Bereich | Inhalt |
 |---|---|
-| Karte | Hill oder gegnerisches HQ antippen, Einheiten mit − und + wählen, entsenden. Rohstoffquelle antippen, um einen Sammler zu schicken. Eigene Einheit antippen, um ihren Trupp zurückzurufen, umzuleiten oder zu begleiten |
+| Karte | Hill oder gegnerisches HQ antippen, Einheiten mit − und + wählen, entsenden. Rohstoffquelle antippen, um einen Sammler zu schicken. Eigene Einheit antippen, um ihren Trupp ganz oder teilweise zurückzurufen, umzuleiten oder zu begleiten |
 | Truppen | Laufende Aufträge mit Zustand, **Zurück** je Trupp, Bestand im HQ und **Befehl an alle** |
 | Basis | Bauen mit einem Tipp, Warteschlange und Rohstoffquellen. Nur im Wirtschaftsgefecht |
 | Meldungen | Verluste, Hill, Angriffe auf HQs und fertige Einheiten seit dem Öffnen der Partie |

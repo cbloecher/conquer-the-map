@@ -29,7 +29,7 @@ Neueste Nachricht oben. Der Empfänger löscht sie nach Bearbeitung.
 
 ## Fragen an Christian
 
-- **HQ-Reserve, zweiter Teil:** Der Gebäudeschutz (H1) ist entschieden. Offen ist, ob höchstens vier Einheiten gleichzeitig aus dem HQ feuern. Ohne Grenze gewinnt ein Angriff mit sechs gegen sechs im HQ trotz H1 nur 38 von 100 Partien, mit vier Feuerplätzen 99 bei 4,2 eigenen Verlusten.
+Keine.
 
 ## Gefechtsereignisse (E1, fertig)
 
@@ -64,6 +64,8 @@ Entscheidung von Christian, 27.12.2026: Ein Treffer auf das HQ beschädigt das G
 - Zusätzlich trifft es eine kampffähige Einheit im Pool mit einem Anteil des Matrixschadens gegen ihren Typ. Vorschlag für den Testwert: 50 %, im Admin einstellbar.
 - Immer die am stärksten beschädigte Einheit zuerst, bei Gleichstand nach ID. In der Simulation (je 100 Partien) blieb zufällig verteilter Schaden bis 50 % fast ohne Verluste, mit dieser Regel verliert die Reserve ein bis zwei Einheiten.
 - HP bleiben über `reserve_hp` erhalten. Bei null ist die Einheit verloren und erzeugt ein `destroyed`-Ereignis an der HQ-Position.
+
+Christian hat eine Obergrenze für gleichzeitig feuernde Einheiten vorerst abgelehnt. Alle Einheiten im HQ dürfen weiter feuern, erst wird ausprobiert.
 
 Abnahme: Tests für vollen HQ-Schaden, abgeschwächten Einheitenschaden, Verlust aus dem Pool, Entsenden einer beschädigten Einheit und gleichzeitige Treffer. Alte Spielstände laden weiter.
 

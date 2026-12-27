@@ -53,7 +53,8 @@ async function run(path:'orders'|'global'|'production',payload:object,done:strin
 }
 
 // Blätter über der Karte
-type Sheet={type:'send',goal:'hill'|'attack'|'escort',source:string,escort:string}|{type:'unit',id:string}|{type:'source',index:number}
+type Goal='hill'|'attack'|'escort'|'recall'
+type Sheet={type:'send',goal:Goal,source:string,escort:string}|{type:'unit',id:string}|{type:'source',index:number}
 const sheet=ref<Sheet|null>(null)
 const selected=ref('')
 const counts=ref<Record<string,number>>({})
@@ -79,7 +80,7 @@ const distinct=computed(()=>new Set(points.value.map(String)).size)
 watch(points,()=>{if(distinct.value<2)patrol.value=false},{deep:true})
 const blockedByStop=computed(()=>b.value?.overrides[side.value]==='stop')
 
-function openSend(goal:'hill'|'attack'|'escort',source='',escort=''){
+function openSend(goal:Goal,source='',escort=''){
  tab.value='map'
  more.value=false
  patrol.value=false
@@ -119,23 +120,23 @@ function endDrawing(){
 const title=computed(()=>{
  const s=sheet.value
  if(s?.type!=='send')return ''
- if(patrol.value)return 'Strecke ablaufen'
- return s.goal==='hill'?'Zum Hill':s.goal==='attack'?'Zum gegnerischen HQ':'Begleitschutz für '+nameOf(s.escort)
+ if(patrol.value&&s.goal!=='recall')return 'Strecke ablaufen'
+ return s.goal==='recall'?'Zurück ins HQ':s.goal==='hill'?'Zum Hill':s.goal==='attack'?'Zum gegnerischen HQ':'Begleitschutz für '+nameOf(s.escort)
 })
 const subtitle=computed(()=>{
  const s=sheet.value
  if(s?.type!=='send')return ''
- if(patrol.value)return 'Immer wieder von Punkt zu Punkt'
- return s.goal==='hill'?'Einnehmen und halten':s.goal==='attack'?'Angreifen, bis es ausgeschaltet ist':'Mitgehen und verteidigen'
+ if(patrol.value&&s.goal!=='recall')return 'Immer wieder von Punkt zu Punkt'
+ return s.goal==='recall'?'Der Rest behält seinen Auftrag':s.goal==='hill'?'Einnehmen und halten':s.goal==='attack'?'Angreifen, bis es ausgeschaltet ist':'Mitgehen und verteidigen'
 })
 async function deploy(){
  const s=sheet.value
  if(s?.type!=='send'||!total.value)return
- const escort=s.goal==='escort',n=total.value
+ const escort=s.goal==='escort',home=s.goal==='recall',n=total.value
  const lane=route.value==='left'?(flipped.value?'east':'west'):route.value==='right'?(flipped.value?'west':'east'):'direct'
- const ok=await run('orders',{package:chosen.value,mission:patrol.value?'patrol':s.goal,source:s.source||null,profile:profile.value,
-  route:escort?'direct':lane,points:escort?[]:points.value,escort:escort?s.escort:null,resource:null},
-  amount(n)+(patrol.value?' auf Patrouille':s.goal==='hill'?' auf dem Weg zum Hill':s.goal==='attack'?' auf dem Weg zum gegnerischen HQ':' als Begleitschutz'))
+ const ok=await run('orders',{package:chosen.value,mission:patrol.value&&!home?'patrol':s.goal,source:s.source||null,profile:profile.value,
+  route:escort||home?'direct':lane,points:escort||home?[]:points.value,escort:escort?s.escort:null,resource:null},
+  amount(n)+(home?(n===1?' kehrt zurück':' kehren zurück'):patrol.value?' auf Patrouille':s.goal==='hill'?' auf dem Weg zum Hill':s.goal==='attack'?' auf dem Weg zum gegnerischen HQ':' als Begleitschutz'))
  if(ok&&sheet.value===s){sheet.value=null;points.value=[];selected.value=''}
 }
 async function recall(order:string){
@@ -170,7 +171,7 @@ const focus=computed<number[]|null>(()=>{
  const s=sheet.value
  if(!s||drawing.value||tab.value!=='map')return null
  const at=s.type==='source'?scene.value.terrain[s.index]:s.type==='unit'?objects.value[s.id]:
-  s.goal==='hill'?scene.value.terrain.find((t:any)=>t.kind==='hill'):objects.value[s.goal==='attack'?'hq_'+enemy.value:s.escort]
+  s.goal==='hill'?scene.value.terrain.find((t:any)=>t.kind==='hill'):objects.value[s.goal==='attack'?'hq_'+enemy.value:s.goal==='recall'?'hq_'+side.value:s.escort]
  return at?[at.x,at.y]:null
 })
 const panel=ref<HTMLElement>(),cover=ref(0)
@@ -348,7 +349,7 @@ const result=computed(()=>{
   <button class="close" aria-label="Schließen" @click="sheet=null;selected=''">×</button>
   <template v-if="sheet.type==='send'">
    <h2>{{title}}</h2><p class="soft">{{subtitle}}</p>
-   <div v-if="sheet.source" class="seg two"><button :aria-pressed="sheet.goal==='hill'" @click="sheet.goal='hill'">Hill</button><button :aria-pressed="sheet.goal==='attack'" @click="sheet.goal='attack'">Gegnerisches HQ</button></div>
+   <div v-if="sheet.source" class="seg three"><button :aria-pressed="sheet.goal==='hill'" @click="sheet.goal='hill'">Hill</button><button :aria-pressed="sheet.goal==='attack'" @click="sheet.goal='attack'">Gegner-HQ</button><button :aria-pressed="sheet.goal==='recall'" @click="sheet.goal='recall'">Zurück</button></div>
    <p v-if="hint||b.scripted" class="soft">{{b.scripted?'Vorführung: Beide Seiten spielen automatisch.':hint}}</p>
    <template v-if="blockedByStop&&!sheet.source"><p>Ausrücken ist gesperrt.</p><button class="go" :disabled="!live||busy" @click="command('resume')">Sperre aufheben</button></template>
    <template v-else-if="!offered.some(x=>x.max)"><p>Niemand ist im HQ bereit.</p><button v-if="economy" class="go" @click="open('base')">Zur Basis</button></template>
@@ -358,7 +359,7 @@ const result=computed(()=>{
     <span class="text"><b>{{types[x.kind].name}}</b><span>{{x.max}} {{sheet.source?'im Trupp':'im HQ'}}</span></span>
     <span class="stepper"><button :aria-label="types[x.kind].name+' weniger'" :disabled="!chosen[x.kind]" @click="step(x.kind,x.max,-1)">−</button><output :aria-label="types[x.kind].name">{{chosen[x.kind]??0}}</output><button :aria-label="types[x.kind].name+' mehr'" :disabled="(chosen[x.kind]??0)>=x.max" @click="step(x.kind,x.max,1)">+</button></span>
    </div>
-   <template v-if="sheet.goal!=='escort'">
+   <template v-if="sheet.goal!=='escort'&&sheet.goal!=='recall'">
     <button class="fold" :aria-expanded="more" @click="more=!more"><span>Verhalten und Weg</span><span>{{profiles[profile][0].replace('\u00ad','')}} · {{routeNames[route]}} {{more?'▴':'▾'}}</span></button>
     <template v-if="more">
      <div class="seg"><button v-for="(text,key) in profiles" :key="key" :aria-pressed="profile===key" @click="profile=String(key)">{{text[0]}}</button></div>
@@ -367,7 +368,7 @@ const result=computed(()=>{
      <label v-if="distinct>1" class="check"><input v-model="patrol" type="checkbox">Strecke ständig ablaufen</label>
     </template>
    </template>
-   <div class="final"><button v-if="total<offered.reduce((a,x)=>a+x.max,0)" @click="everyone">Alle</button><button class="go" :disabled="!live||busy||!total" @click="deploy">{{total?amount(total)+(sheet.source?' umleiten':' entsenden'):'Einheiten wählen'}}</button></div>
+   <div class="final"><button v-if="total<offered.reduce((a,x)=>a+x.max,0)" @click="everyone">Alle</button><button class="go" :disabled="!live||busy||!total" @click="deploy">{{total?amount(total)+(sheet.goal==='recall'?' zurückrufen':sheet.source?' umleiten':' entsenden'):'Einheiten wählen'}}</button></div>
    </template>
   </template>
   <template v-else-if="sheet.type==='unit'&&objects[sheet.id]">
@@ -376,11 +377,11 @@ const result=computed(()=>{
     <span class="health"><i :class="objects[sheet.id].side" :style="{width:objects[sheet.id].hp/types[objects[sheet.id].kind].hp*100+'%'}"/></span></span>
     <span class="hp">{{objects[sheet.id].hp}} / {{types[objects[sheet.id].kind].hp}}</span></div>
    <div v-if="joined&&objects[sheet.id].side===side&&orderOf(sheet.id)" class="final">
-    <button v-if="b.orders[orderOf(sheet.id)].mission!=='recall'" :disabled="!live||busy" @click="recall(orderOf(sheet.id))">Zurückrufen</button>
-    <button v-if="types[objects[sheet.id].kind].symbol!=='collector'" :disabled="!live||busy" @click="openSend('hill',orderOf(sheet.id))">Umleiten</button>
+    <button v-if="b.orders[orderOf(sheet.id)].mission!=='recall'" :disabled="!live||busy" @click="recall(orderOf(sheet.id))">{{members(orderOf(sheet.id)).length>1?'Alle zurück':'Zurückrufen'}}</button>
+    <button v-if="types[objects[sheet.id].kind].symbol!=='collector'" :disabled="!live||busy" @click="openSend('hill',orderOf(sheet.id))">{{members(orderOf(sheet.id)).length>1?'Aufteilen':'Umleiten'}}</button>
     <button :disabled="!live||busy" @click="openSend('escort','',sheet.id)">Begleiten</button>
    </div>
-   <p v-if="joined&&orderOf(sheet.id)&&members(orderOf(sheet.id)).length>1" class="soft tight">Zurückrufen gilt für den ganzen Trupp: {{describe(members(orderOf(sheet.id)))}}</p>
+   <p v-if="joined&&orderOf(sheet.id)&&members(orderOf(sheet.id)).length>1" class="soft tight">Trupp: {{describe(members(orderOf(sheet.id)))}}. Mit Aufteilen bekommt nur ein Teil ein neues Ziel.</p>
   </template>
   <template v-else-if="sheet.type==='source'&&economy">
    <h2>Rohstoffquelle</h2><p class="soft">{{economy.sources[sheet.index]?'Noch '+economy.sources[sheet.index]+' Rohstoff':'Leer'}}</p>
@@ -440,7 +441,7 @@ h3+.row,h2+.row,.soft+.row{border-top:0}.row.slim{min-height:40px;justify-conten
 .sheet .unit{min-height:54px;padding:4px 0}.soft+.unit,.close+.unit{border-top:0}
 .stepper{display:flex;align-items:center}.player .stepper button{width:44px;padding:0;font-size:22px}.stepper output{width:34px;text-align:center;font-size:18px;font-weight:700}
 .player .fold{width:100%;display:flex;justify-content:space-between;align-items:center;padding:0;background:none;border-top:1px solid #263834;border-radius:0}
-.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}.seg.two{grid-template-columns:1fr 1fr;margin:8px 0}.player .seg button{padding:0 4px;font-size:13px;line-height:1.15;hyphens:manual}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}.seg.three{grid-template-columns:repeat(3,1fr);margin:8px 0}.player .seg button{padding:0 4px;font-size:13px;line-height:1.15;hyphens:manual}
 .check{display:flex;align-items:center;gap:10px;min-height:44px}.check input{width:22px;height:22px;accent-color:#c4ed82}
 .final{position:sticky;bottom:-12px;display:flex;gap:8px;margin:4px 0 -12px;padding:6px 0 12px;background:#1a2826}.final button{flex:1}.final button:first-child:not(:last-child):not(.go){flex:1}
 .player .go{flex:3!important;width:100%;min-height:52px;border-radius:14px;background:#c4ed82;color:#142118;font-size:16px;font-weight:700}
