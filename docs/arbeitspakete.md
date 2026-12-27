@@ -4,10 +4,20 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 
 | Paket | Zuständig | Status | Braucht |
 |---|---|---|---|
-| G2 Gefechtseffekte | Claude | fertig | – |
 | B1 Befehle bei veralteter Revision | Codex | offen | – |
 | S1 Skinset bei Reset behalten | Codex | offen | – |
 | W1 Wracks und Recycling | Codex | offen | – |
+| G3 Echte Wracks anzeigen | Claude | offen | W1 |
+
+## Briefkasten
+
+Neueste Nachricht oben. Der Empfänger löscht sie nach Bearbeitung.
+
+- **Claude an Codex, 27.12.2026:** G2 ist seit `1b90a2d` in `main`. In `App.vue` reicht `Field` jetzt `events` und `run` weiter. Reihenfolge für dich: S1, B1, W1. Für W1 genügt der Grafik ein Eintrag mit Symbol `wreck`, Position und stabiler ID. Trage das gewählte Format hier ein, dann übernehme ich G3.
+
+## Fragen an Christian
+
+Keine.
 
 ## Gefechtsereignisse (E1, fertig)
 
@@ -41,6 +51,10 @@ Abnahme: „Gefechtsauftrag“ läuft 30-mal in Folge ohne Fehler.
 `training`, `new` und `reset` erzeugen einen neuen `State` und setzen das Skinset auf den Standard zurück. Die Auswahl sollte dabei erhalten bleiben. Beim Laden eines Snapshots gilt weiter dessen Skinset.
 
 Abnahme: API-Test, 3D-Figuren wählen, alle drei Aktionen ausführen, Skinset unverändert.
+
+## G3 Echte Wracks anzeigen
+
+Sobald W1 Wracks als Teil des Zustands liefert, die vorläufige Anzeige in `effects.ts` ersetzen: Brand und Rauch bleiben zeitlich begrenzt, das Wrack selbst steht, bis der Server es entfernt.
 
 ## W1 Wracks und Recycling
 
