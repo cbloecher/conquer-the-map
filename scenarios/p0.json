@@ -1,0 +1,28 @@
+{
+  "pack":"modern","faction":"joint",
+  "packs":{"modern":{"name":"Modern Military","factions":{"joint":"Joint Forces"},"types":{
+    "base":{"name":"Hauptquartier","symbol":"hq","building":true,"hp":1000},
+    "rifle":{"name":"Infanterie","symbol":"infantry","hp":100},
+    "armor":{"name":"Panzer","symbol":"tank","hp":240},
+    "turret":{"name":"Geschützturm","symbol":"tower","building":true,"hp":300}
+  }}},
+  "terrain":[
+    {"kind":"hill","x":300,"y":400,"radius":74},
+    {"kind":"rock","x":125,"y":320,"radius":48},
+    {"kind":"rock","x":475,"y":480,"radius":48},
+    {"kind":"rock","x":405,"y":235,"radius":32},
+    {"kind":"rock","x":195,"y":565,"radius":32},
+    {"kind":"source","x":135,"y":160,"radius":22},
+    {"kind":"source","x":465,"y":640,"radius":22},
+    {"kind":"source","x":500,"y":350,"radius":22},
+    {"kind":"source","x":100,"y":450,"radius":22}
+  ],
+  "objects":{
+    "hq_red":{"side":"red","kind":"base","x":300,"y":95,"hp":1000},
+    "scout_red":{"side":"red","kind":"rifle","x":235,"y":195,"hp":100},
+    "armor_red":{"side":"red","kind":"armor","x":325,"y":260,"hp":240},
+    "hq_blue":{"side":"blue","kind":"base","x":300,"y":705,"hp":1000},
+    "scout_blue":{"side":"blue","kind":"rifle","x":365,"y":605,"hp":100},
+    "armor_blue":{"side":"blue","kind":"armor","x":275,"y":540,"hp":240}
+  }
+}

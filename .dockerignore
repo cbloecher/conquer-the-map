@@ -1,0 +1,10 @@
+.git
+.env
+web
+backend/.venv
+**/__pycache__
+**/*.sqlite*
+backend/.pytest_cache
+.agents
+.aws
+.codex
