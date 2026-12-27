@@ -16,7 +16,7 @@ An diesem Repository arbeiten zwei Entwickler-Agenten, Codex und Claude. Christi
 |---|---|
 | `backend/`, `scenarios/`, Regeln, API, Persistenz | Codex |
 | `web/src/App.vue`, `Battle.vue`, `Editor.vue`, `Rules.vue`, `Weapons.vue` | Codex |
-| `web/src/Markers.vue`, `web/src/art.ts`, `web/src/motion.ts`, Effekte und Animation | Claude |
+| `web/src/Markers.vue`, `web/src/art.ts`, `web/src/motion.ts`, `web/src/effects.ts`, Effekte und Animation | Claude |
 | `web/public/art/`, `tools/skin-3d/` | Claude |
 | `web/src/Map.vue`, `web/sandbox.spec.ts`, README, Fachdokumente | Gemeinsam, nur kleine Änderungen |
 
@@ -25,7 +25,7 @@ An diesem Repository arbeiten zwei Entwickler-Agenten, Codex und Claude. Christi
 ## Schnittstellen
 
 - Der Server ist allein für Regeln und Ergebnisse zuständig. Grafik liest den Zustand und verändert ihn nicht.
-- `Map.vue` übergibt an `Markers.vue` eine Liste aus `key`, `x`, `y`, `symbol`, `color`, `view`, `size` und bei Gelände `radius`. Dazu kommen `lively` (Bewegung an) und `pace` (Abstand der Serverstände in ms).
+- `Map.vue` übergibt an `Markers.vue` eine Liste aus `key`, `x`, `y`, `symbol`, `color`, `view`, `size` und bei Gelände `radius`. Dazu kommen `lively` (Bewegung an) und `pace` (Abstand der Serverstände in ms), `events` und `run` aus `battle.events` und `battle.event_generation` sowie `health` je Einheit.
 - Symbolschlüssel stehen in den Manifesten unter `web/public/art/`. Ein neuer Schlüssel braucht ein Motiv in jedem Skinset.
 - Ein neues Skinset steht an drei Stellen: `State.skin` in `world.py`, `Command.skin` in `main.py` und die Auswahl in `App.vue`.
 - Gespeicherte Stände müssen gültig bleiben. Neue Felder in `State.digest()` berücksichtigen.

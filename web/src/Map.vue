@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Markers from './Markers.vue'
 import {computed,ref,watch} from 'vue'
-const props=defineProps<{scene:any, skin:string, flipped:boolean, route?:any, selected:string,points:number[][],drawing:boolean}>()
+const props=defineProps<{scene:any, skin:string, events?:any[], run?:number, flipped:boolean, route?:any, selected:string,points:number[][],drawing:boolean}>()
 const emit=defineEmits(['select','point','target'])
 let origin:number[]|undefined
 function press(e:PointerEvent){
@@ -89,7 +89,7 @@ const markers=computed(()=>[
   color:t.kind==='hill'?'#dfeca0':t.kind==='source'?'#f3bd64':'#abb9b4',symbol:t.kind
  })),
  ...Object.entries(props.scene.objects).map(([key,o]:[string,any])=>({
-  key,x:o.x,y:o.y,view:facing.value[key]??0,size:40,color:o.side==='blue'?blue.value:red.value,symbol:pack.value.types[o.kind].symbol
+  key,x:o.x,y:o.y,view:facing.value[key]??0,health:o.hp/pack.value.types[o.kind].hp,size:40,color:o.side==='blue'?blue.value:red.value,symbol:pack.value.types[o.kind].symbol
  }))
 ])
 </script>
@@ -137,7 +137,7 @@ const markers=computed(()=>[
 <circle r="16" fill="#efe77c"/><text :transform="flipped?'rotate(180)':undefined" text-anchor="middle" y="6" fill="#132323" font-size="18">{{i+1}}</text>
 </g></g>
 </svg>
-<Suspense><Markers :markers="markers" :flipped="flipped" :skin="skin" :lively="lively" :pace="pace"/></Suspense>
+<Suspense><Markers :markers="markers" :flipped="flipped" :skin="skin" :lively="lively" :pace="pace" :events="events??[]" :run="run??0"/></Suspense>
 <svg v-if="figures" class="bars" viewBox="0 0 600 800">
 <g v-for="(o,id) in scene.objects" :key="id" v-bind="place(o)">
  <rect x="-19" :y="flipped?-foot(o)-5:foot(o)-1" height="6" width="38" fill="#0c1614"/>

@@ -4,10 +4,22 @@ type Pixi=typeof import('pixi.js')
 export type Rows={base:Texture[][],team:Texture[][]}
 export type Frames={move?:Rows,turret?:Rows}
 type Actor={x:number,y:number,fromX:number,fromY:number,toX:number,toY:number,t:number,span:number,
- dist:number,idle:number,aim:number,trail:number,hx:number,hy:number}
+ dist:number,idle:number,aim:number,trail:number,hx:number,hy:number,kick:number}
 
 const TELEPORT=90 // Größere Sprünge sind Neustart oder Snapshot, keine Bewegung.
 const MARKS=260,DUST=140
+
+export function softTexture(pixi:Pixi){
+ const c=document.createElement('canvas')
+ c.width=c.height=64
+ const g=c.getContext('2d')!,r=g.createRadialGradient(32,32,2,32,32,32)
+ r.addColorStop(0,'#fff')
+ r.addColorStop(.5,'#ffffff99')
+ r.addColorStop(1,'#fff0')
+ g.fillStyle=r
+ g.fillRect(0,0,64,64)
+ return pixi.Texture.from(c)
+}
 
 // Rein darstellend: glättet Serverpositionen und zeichnet Staub und Spuren. Kein Einfluss auf das Spiel.
 export function createMotion(pixi:Pixi,stage:Container){
@@ -16,17 +28,7 @@ export function createMotion(pixi:Pixi,stage:Container){
  marks.zIndex=-2000
  dust.zIndex=100000
  stage.addChild(marks,dust)
- const soft=(()=>{
-  const c=document.createElement('canvas')
-  c.width=c.height=64
-  const g=c.getContext('2d')!,r=g.createRadialGradient(32,32,2,32,32,32)
-  r.addColorStop(0,'#fff')
-  r.addColorStop(.5,'#ffffff99')
-  r.addColorStop(1,'#fff0')
-  g.fillStyle=r
-  g.fillRect(0,0,64,64)
-  return pixi.Texture.from(c)
- })()
+ const soft=softTexture(pixi)
  type Puff={s:Sprite,vx:number,vy:number,size:number,grow:number,age:number,life:number,alpha:number}
  const puffs:Puff[]=[],spare:Sprite[]=[]
  const rand=(a:number,b:number)=>a+(b-a)*Math.random()
@@ -57,7 +59,7 @@ export function createMotion(pixi:Pixi,stage:Container){
  function target(key:string,x:number,y:number,pace:number){
   let a=actors.get(key)
   if(!a){
-   a={x,y,fromX:x,fromY:y,toX:x,toY:y,t:1,span:pace,dist:0,idle:999,aim:NaN,trail:0,hx:0,hy:0}
+   a={x,y,fromX:x,fromY:y,toX:x,toY:y,t:1,span:pace,dist:0,idle:999,aim:NaN,trail:0,hx:0,hy:0,kick:0}
    actors.set(key,a)
   }else if(a.toX!==x||a.toY!==y){
    if(Math.hypot(x-a.x,y-a.y)>TELEPORT)Object.assign(a,{x,y,t:1})
@@ -67,7 +69,7 @@ export function createMotion(pixi:Pixi,stage:Container){
   return a
  }
  // Ein Schritt für eine Einheit. Liefert, ob sie noch in Bewegung ist.
- function step(a:Actor,art:Art,ms:number,up:number,goal:number|undefined){
+ function step(a:Actor,art:Art,ms:number,up:number,goal:number|undefined,quick:boolean){
   const px=a.x,py=a.y
   if(a.t<1){
    a.t=Math.min(1,a.t+ms/a.span)
@@ -96,14 +98,15 @@ export function createMotion(pixi:Pixi,stage:Container){
     }
    }
   }else a.idle+=ms
+  a.kick=Math.max(0,a.kick-ms/280)
   let turning=false
   if(art.turret&&goal!==undefined){
    if(Number.isNaN(a.aim))a.aim=goal
-   const d=((goal-a.aim+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI,max=ms/1000*2.6
+   const d=((goal-a.aim+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI,max=ms/1000*(quick?14:2.6)
    a.aim+=Math.max(-max,Math.min(max,d))
    turning=Math.abs(d)>.01
   }
-  return a.t<1||a.idle<250||turning
+  return a.t<1||a.idle<250||turning||a.kick>0
  }
  function particles(ms:number){
   const dt=ms/1000
@@ -131,5 +134,5 @@ export function createMotion(pixi:Pixi,stage:Container){
   puffs.length=0
   dust.removeChildren()
  }
- return{target,step,particles,clear,forget:(key:string)=>actors.delete(key),keys:()=>actors.keys()}
+ return{target,step,get:(key:string)=>actors.get(key),particles,clear,forget:(key:string)=>actors.delete(key),keys:()=>actors.keys()}
 }

@@ -124,7 +124,7 @@ function edit(){
 <div v-if="!admin&&world.battle" class="view-side"><label>Ansicht
 <select v-model="party"><option value="blue">Blau</option><option value="red">Rot</option></select>
 </label></div>
-<Field :flipped="!admin&&party==='red'" :skin="world.skin" :route="admin&&history?routes?.units[selected]:null" @target="world.battle&&(mapTarget={id:$event})" :points="points" :drawing="drawing" @point="points.length<12&&points.push($event)" :scene="scene" :selected="selected" @select="selected=$event"/>
+<Field :flipped="!admin&&party==='red'" :skin="world.skin" :events="world.battle?.events" :run="world.battle?.event_generation" :route="admin&&history?routes?.units[selected]:null" @target="world.battle&&(mapTarget={id:$event})" :points="points" :drawing="drawing" @point="points.length<12&&points.push($event)" :scene="scene" :selected="selected" @select="selected=$event"/>
 <footer v-if="unit"><div><small>{{unit.side==='blue'?'BLAU':'ROT'}} / {{selected}}</small><h2>{{kind.name}}</h2></div><code>{{unit.hp}} / {{kind.hp}} HP<br>{{unit.x}} · {{unit.y}}</code></footer>
 <footer v-else>Objekt auf der Karte auswählen</footer>
 <Battle v-model:side="party" :map-target="mapTarget" v-model:points="points" v-model:drawing="drawing" v-if="world.battle&&(!admin||!history)" :world="world" admin-token="" :desktop="false"/>

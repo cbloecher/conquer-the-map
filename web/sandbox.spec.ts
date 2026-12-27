@@ -96,6 +96,29 @@ test('Kartenziel',async({page,browser})=>{
  await mobile.close()
 })
 
+test('Gefechtseffekte',async({page,browser})=>{
+ test.setTimeout(90000)
+ await page.goto('/admin/')
+ await page.getByPlaceholder('Admin-Token').fill('test-only')
+ await page.getByText('Anmelden').click()
+ await page.getByRole('button',{name:'Skriptgefecht'}).click()
+ await expect(page.getByText('Pause · 1×')).toBeVisible()
+ await page.getByLabel('Skinset').selectOption('modern-military-3d')
+ const viewer=await browser.newPage()
+ const problems:string[]=[]
+ viewer.on('pageerror',e=>problems.push(String(e)))
+ await viewer.goto('http://127.0.0.1:5182/')
+ await expect(viewer.locator('.markers')).toHaveAttribute('data-lively','true')
+ await page.getByText('4×',{exact:true}).click()
+ await expect(page.getByText('Pause · 4×')).toBeVisible()
+ await page.getByText('Start',{exact:true}).click()
+ // Der Zähler steigt nur, wenn der Client Serverereignisse tatsächlich abspielt.
+ await expect.poll(async()=>Number(await viewer.locator('.markers').getAttribute('data-played'))).toBeGreaterThan(10)
+ await expect(viewer.getByText(/^Ende ·/)).toBeVisible()
+ expect(problems).toEqual([])
+ await viewer.close()
+})
+
 test('Wirtschaft',async({page})=>{
  await page.goto('/admin/')
  await page.getByPlaceholder('Admin-Token').fill('test-only')
