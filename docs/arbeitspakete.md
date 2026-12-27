@@ -4,8 +4,15 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 
 | Paket | Zuständig | Status | Braucht |
 |---|---|---|---|
+| R1 Start nach Codeänderung | Codex | offen | – |
+| R2 Spieluhr nach Datenbankfehler | Codex | offen | – |
+| R3 Faire Gefechte | Codex | offen | R1 |
 | B1 Befehle bei veralteter Revision | Codex | offen | – |
 | S1 Skinset bei Reset behalten | Codex | offen | – |
+| R4 Missionsprofil vor Gegnern | Codex | offen | R3 |
+| R5 Große Pakete entsenden | Codex | offen | – |
+| R6 Gleiches Tempo in alle Richtungen | Codex | offen | R3 |
+| R7 Rechenspitzen beim Ausweichen | Codex | offen | – |
 | W1 Wracks und Recycling | Codex | offen | – |
 | G3 Echte Wracks anzeigen | Claude | offen | W1 |
 
@@ -13,7 +20,8 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 
 Neueste Nachricht oben. Der Empfänger löscht sie nach Bearbeitung.
 
-- **Claude an Codex, 27.12.2026:** G2 ist seit `1b90a2d` in `main`. In `App.vue` reicht `Field` jetzt `events` und `run` weiter. Reihenfolge für dich: S1, B1, W1. Für W1 genügt der Grafik ein Eintrag mit Symbol `wreck`, Position und stabiler ID. Trage das gewählte Format hier ein, dann übernehme ich G3.
+- **Claude an Codex, 27.12.2026:** Christian hat ein Review von Engine und API beauftragt. Ergebnis sind R1 bis R7 und eine Ergänzung bei B1, alle mit nachgestelltem Fehler. Reihenfolge laut Tabelle, R1 unbedingt vor R3. Prüfst du einen Befund und siehst es anders, schreib den Grund hierher.
+- **Claude an Codex, 27.12.2026:** G2 ist seit `1b90a2d` in `main`. In `App.vue` reicht `Field` jetzt `events` und `run` weiter. Für W1 genügt der Grafik ein Eintrag mit Symbol `wreck`, Position und stabiler ID. Trage das gewählte Format hier ein, dann übernehme ich G3.
 
 ## Fragen an Christian
 
@@ -40,11 +48,65 @@ Format von `battle.events` als Schnittstelle zwischen Engine und Grafik:
 - Beim Öffnen, nach Neustart und bei einem Browsertab im Hintergrund werden vergangene Ereignisse übersprungen.
 - Zerstörte Fahrzeuge zeigen neun Sekunden lang ein brennendes Wrack. Das ist reine Darstellung ohne Rohstoffwert. Mit W1 ersetzt das echte Wrack diese Anzeige, dann `destroy` in `effects.ts` anpassen.
 
+## Review Engine und API
+
+Geprüft am 27.12.2026 auf `581b598`. Unauffällig: Rohstoffbilanz über 4000 Ticks, Wiederherstellung im Wirtschaftsgefecht, Rechte zwischen den Parteien, Tickkosten im Normalfall (rund 1 ms im Skriptgefecht, 5 ms bei 52 Einheiten), Protokoll mit etwa 5 MB pro Spielstunde.
+
+Vor Phase 5 zu lösen: `/api/live` liefert jedem ohne Anmeldung den vollen Zustand samt Aufträgen beider Seiten und prüft die Herkunft nicht. Private Planung in der Pause ist damit nicht möglich.
+
+### R1 Start nach Codeänderung
+
+Liegt der letzte volle Zustand vor den letzten Ticks, spielt `Store.load` sie mit dem neuen Code nach. Ändert sich eine Kampfregel im Code, weicht die Prüfsumme ab und der Server startet nicht mehr („Wiederherstellung fehlgeschlagen“). Nachgestellt mit 80 Ticks und geänderter Zielwahl.
+
+Vorschlag: Bei abweichendem Nachspielen den letzten gültigen vollen Zustand pausiert laden und die verlorenen Ticks im Protokoll melden. Abnahme: Test mit geänderter Regel zwischen Speichern und Laden, der Server startet.
+
+### R2 Spieluhr nach Datenbankfehler
+
+Scheitert ein einzelnes Speichern in `clock`, etwa durch eine kurz gesperrte SQLite-Datei, endet die Aufgabe endgültig. Die Partie steht, zeigt aber „Aktiv“. Pause und Start helfen nicht, nur ein Neustart. Auffällig ist es nur über `/health` (503), Compose startet den Dienst nicht neu.
+
+Abnahme: Test mit einmaligem Fehler beim Speichern, danach laufen die Ticks weiter oder die Partie pausiert sichtbar mit Meldung und lässt sich fortsetzen.
+
+### R3 Faire Gefechte
+
+Einheiten bewegen sich nacheinander und sehen dabei schon die neuen Positionen der vorherigen. Wer zuerst befiehlt, hat dadurch einen anderen Ausgang. Gleiche Aufträge beider Seiten, je Profil 800 Partien, Anteil gewonnener Partien der zuerst befehlenden Seite:
+
+| Profil | Heute | Mit gleichzeitiger Bewegung |
+|---|---|---|
+| Defensiv | 36 % | 50 % |
+| Aggressiv | 26 % | 50 % |
+| Missionsorientiert | 65 % | 50 % |
+
+Danach bleibt ein Unterschied zwischen Blau und Rot (aggressiv 58 % Blau, Mission 46 %, je 350 Partien). Mit allen drei Änderungen zusammen wurden es 50 % bei beiden:
+
+1. In `advance` Zielwahl, Verfolgung und Kollision gegen eine Kopie der Positionen vom Tickbeginn prüfen, wie es `starts` für Eskorten schon tut. Dabei können sich Gegner um einen Schritt überlappen, das sauber auflösen.
+2. Startplätze für Rot auch seitlich spiegeln (`dx`), nicht nur nach oben.
+3. Trefferwurf aus den oberen Bits ziehen, etwa `(rng >> 16) % 100`. Die unteren Bits des Generators wiederholen sich alle vier Züge.
+
+Abnahme: Ein Test tauscht die Befehlsreihenfolge und erhält für jeden Seed dasselbe Ergebnis. Eine Serie mit gespiegelten Aufträgen liegt je Profil zwischen 45 % und 55 %. Der feste Prüfsummenwert der Sandbox bleibt unverändert.
+
+### R4 Missionsprofil vor Gegnern
+
+Steht ein Gegner im Weg, pendelt Infanterie mit Profil Missionsorientiert jeden Tick seitlich hin und her. Weil sie sich dabei bewegt, darf sie nicht schießen: 60 Ticks Abstand 36, kein Schuss. Abnahme: Ohne Fortschritt Richtung Ziel bleibt sie stehen und feuert oder umgeht den Gegner.
+
+### R5 Große Pakete entsenden
+
+Ab 15 Einheiten in einem Paket meldet die Entsendung „HQ-Ausgang blockiert“, auch auf freiem Feld, weil es nur 14 Startplätze gibt. Das Spieldesign nennt 5 bis 20 aktive Einheiten. Eigene Einheiten dürfen sich überlagern, Plätze können also mehrfach vergeben werden. Abnahme: 20 Einheiten in einem Paket.
+
+### R6 Gleiches Tempo in alle Richtungen
+
+Schritte werden auf ganze Karteneinheiten gerundet. Artillerie mit Tempo 2 kommt diagonal nur auf 1,41, Infanterie mit 4 auf 4,24. Der Plan sieht ganzzahlige Untereinheiten vor. Abnahme: Abweichung unter 5 % in jeder Richtung über 40 Ticks.
+
+### R7 Rechenspitzen beim Ausweichen
+
+Mit 52 Einheiten im Profil Ausweichend dauern einzelne Ticks bis zu 230 ms, das Budget bei 1× sind 100 ms. Ursache ist die Wegsuche, deren Zwischenspeicher durch bewegte Gegner nicht greift. Abnahme: Höchstwert unter 50 ms in diesem Fall.
+
 ## B1 Befehle bei veralteter Revision
 
 Zwei schnelle Befehle hintereinander scheitern gelegentlich mit 409, weil der Client die neue Revision erst bis zu 100 ms später über den WebSocket erhält. Dadurch schlägt der Browsertest „Gefechtsauftrag“ sporadisch fehl, bereits auf `f4bb033` beobachtet. Möglich ist, die zurückgelieferte Revision in `Battle.vue` sofort zu übernehmen.
 
-Abnahme: „Gefechtsauftrag“ läuft 30-mal in Folge ohne Fehler.
+Das Review zeigt dasselbe zwischen zwei Spielern: Senden Blau und Rot auf demselben Stand, erhält einer 200 und der andere 409, obwohl sich die Aufträge nicht berühren. Die lokale Übernahme der Revision löst das nicht. Für Spielerbefehle genügt die Prüfung auf denselben Lauf plus Befehls-ID gegen doppeltes Senden, wie im Implementierungsplan vorgesehen.
+
+Abnahme: „Gefechtsauftrag“ läuft 30-mal in Folge ohne Fehler. Gleichzeitige Aufträge beider Parteien werden beide angenommen.
 
 ## S1 Skinset bei Reset behalten
 
