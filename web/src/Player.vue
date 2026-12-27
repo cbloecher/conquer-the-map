@@ -151,8 +151,11 @@ const nameOf=(id:string)=>types.value[objects.value[id]?.kind]?.name??'Einheit'
 const orderOf=(id:string)=>b.value?Object.keys(b.value.orders).find(o=>b.value.orders[o].members.includes(id))??'':''
 function target(id:string){
  if(!b.value||b.value.winner)return
- if(id==='hill')openSend('hill')
- else if(id==='hq_'+enemy.value)openSend('attack')
+ const goal=id==='hill'?'hill':id==='hq_'+enemy.value?'attack':null
+ if(!goal)return
+ // Ist das Blatt schon offen, ändert der Tipp nur das Ziel und behält die Auswahl.
+ if(sheet.value?.type==='send'&&sheet.value.goal!=='escort')sheet.value.goal=goal
+ else openSend(goal)
 }
 function select(id:string){
  selected.value=id
@@ -294,16 +297,20 @@ const result=computed(()=>{
   <h2>Truppen</h2>
   <p v-if="hint" class="soft">{{hint}}</p>
   <p v-if="b?.scripted" class="soft">Vorführung: Beide Seiten spielen automatisch.</p>
-  <p v-if="!troops.length" class="empty">Noch niemand unterwegs. Tippe auf der Karte den Hill oder das gegnerische HQ an.</p>
+  <p v-if="!troops.length" class="empty">Noch niemand unterwegs.</p>
   <div v-for="t in troops" :key="t.id" class="row troop">
    <button class="plain" @click="show(t.ids[0])">
     <span class="icon" :class="side" :style="icon(t.kind)"/>
     <span class="text"><b>{{t.label}}</b><span>{{t.text}} · {{t.state}}</span><span class="health"><i :class="side" :style="{width:t.health*100+'%'}"/></span></span>
    </button>
-   <button v-if="t.mission!=='recall'" :disabled="!live||busy" @click="recall(t.id)">Zurück</button>
+   <div v-if="joined&&!b?.scripted" class="orders">
+    <button v-if="types[t.kind].symbol!=='collector'" :aria-label="'Neues Ziel: '+t.label+', '+t.text" :disabled="!live||busy" @click="openSend(t.mission==='hill'?'attack':'hill',t.id)">Neues Ziel</button>
+    <button v-if="t.mission!=='recall'" :disabled="!live||busy" @click="recall(t.id)">Zurück</button>
+   </div>
   </div>
   <h3>Im HQ bereit</h3>
   <p>{{ready||'Niemand'}}</p>
+  <button v-if="joined&&!b?.scripted" class="go" :disabled="!live||!fighters.some(k=>pool(k))" @click="openSend('hill')">Ziel wählen</button>
   <template v-if="!b?.scripted">
   <h3>Befehl an alle</h3>
   <div class="grid"><button v-for="(text,key) in globals" :key="key" :aria-pressed="override===key" :disabled="!live||busy" @click="command(override===key?'resume':String(key))">{{text[0]}}</button></div>
@@ -349,7 +356,7 @@ const result=computed(()=>{
   <button class="close" aria-label="Schließen" @click="sheet=null;selected=''">×</button>
   <template v-if="sheet.type==='send'">
    <h2>{{title}}</h2><p class="soft">{{subtitle}}</p>
-   <div v-if="sheet.source" class="seg three"><button :aria-pressed="sheet.goal==='hill'" @click="sheet.goal='hill'">Hill</button><button :aria-pressed="sheet.goal==='attack'" @click="sheet.goal='attack'">Gegner-HQ</button><button :aria-pressed="sheet.goal==='recall'" @click="sheet.goal='recall'">Zurück</button></div>
+   <div v-if="sheet.goal!=='escort'" class="seg" :class="sheet.source?'three':'two'"><button :aria-pressed="sheet.goal==='hill'" @click="sheet.goal='hill'">Hill</button><button :aria-pressed="sheet.goal==='attack'" @click="sheet.goal='attack'">Gegner-HQ</button><button v-if="sheet.source" :aria-pressed="sheet.goal==='recall'" @click="sheet.goal='recall'">Zurück</button></div>
    <p v-if="hint||b.scripted" class="soft">{{b.scripted?'Vorführung: Beide Seiten spielen automatisch.':hint}}</p>
    <template v-if="blockedByStop&&!sheet.source"><p>Ausrücken ist gesperrt.</p><button class="go" :disabled="!live||busy" @click="command('resume')">Sperre aufheben</button></template>
    <template v-else-if="!offered.some(x=>x.max)"><p>Niemand ist im HQ bereit.</p><button v-if="economy" class="go" @click="open('base')">Zur Basis</button></template>
@@ -441,7 +448,7 @@ h3+.row,h2+.row,.soft+.row{border-top:0}.row.slim{min-height:40px;justify-conten
 .sheet .unit{min-height:54px;padding:4px 0}.soft+.unit,.close+.unit{border-top:0}
 .stepper{display:flex;align-items:center}.player .stepper button{width:44px;padding:0;font-size:22px}.stepper output{width:34px;text-align:center;font-size:18px;font-weight:700}
 .player .fold{width:100%;display:flex;justify-content:space-between;align-items:center;padding:0;background:none;border-top:1px solid #263834;border-radius:0}
-.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}.seg.three{grid-template-columns:repeat(3,1fr);margin:8px 0}.player .seg button{padding:0 4px;font-size:13px;line-height:1.15;hyphens:manual}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}.seg.three{grid-template-columns:repeat(3,1fr);margin:8px 0}.seg.two{grid-template-columns:1fr 1fr;margin:8px 0}.troop{flex-wrap:wrap}.troop .plain{flex:1 0 100%}.orders{display:flex;gap:8px;width:100%;padding-bottom:6px}.orders button{flex:1}.player .seg button{padding:0 4px;font-size:13px;line-height:1.15;hyphens:manual}
 .check{display:flex;align-items:center;gap:10px;min-height:44px}.check input{width:22px;height:22px;accent-color:#c4ed82}
 .final{display:flex;gap:8px;margin-top:8px}.final:last-child{position:sticky;bottom:-12px;margin:4px 0 -12px;padding:6px 0 12px;background:#1a2826}.final button{flex:1}.final button:first-child:not(:last-child):not(.go){flex:1}
 .player .go{flex:3!important;width:100%;min-height:52px;border-radius:14px;background:#c4ed82;color:#142118;font-size:16px;font-weight:700}

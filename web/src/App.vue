@@ -142,7 +142,13 @@ function load(){
  base.value=world.value.revision
 }
 watch(()=>world.value?.revision,()=>{if(!base.value)load()})
-async function request(action='',params={}){
+// Nacheinander senden: Ein zweiter schneller Klick braucht die Revision, die der erste erzeugt.
+let turn:Promise<void>=Promise.resolve()
+function request(action='',params={}){
+ const edited=base.value
+ return turn=turn.then(()=>submit(action,params,edited))
+}
+async function submit(action:string,params:object,edited:number){
  error.value=''
  notice.value=''
  try{
@@ -158,7 +164,7 @@ async function request(action='',params={}){
  if(!result.ok)throw Error('Version abgelehnt. Name und Werte prüfen.')
  notice.value='Version #'+(await result.json()).id+' gespeichert'
  }else if(action){
- const revision=action==='edit'?base.value:world.value.revision
+ const revision=action==='edit'?edited:world.value.revision
  const result=await fetch('/api/admin',{method:'POST',headers,body:JSON.stringify({action,revision,...params})})
  const data=await result.json()
  if(!result.ok)throw Error(Array.isArray(data.detail)?data.detail.map((d:any)=>d.loc.join('.')+' '+d.msg).join(' · '):data.detail)
