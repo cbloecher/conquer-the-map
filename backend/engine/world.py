@@ -127,6 +127,8 @@ class State(Model):
             del data["battle"]
         else:
             battle = data["battle"]
+            # Cosmetic events are derived during replay and excluded from legacy checksums.
+            del battle["events"], battle["event_sequence"], battle["event_generation"]
             if battle["economy"] is None:
                 del battle["economy"]
             if not battle["overrides"]:

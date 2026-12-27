@@ -4,7 +4,7 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 
 | Paket | Zuständig | Status | Braucht |
 |---|---|---|---|
-| E1 Gefechtsereignisse | Codex | offen | – |
+| E1 Gefechtsereignisse | Codex | fertig | – |
 | G1 Bewegung und Animation | Claude | fertig | – |
 | G2 Gefechtseffekte | Claude | offen | E1, G1 |
 | B1 Befehle bei veralteter Revision | Codex | offen | – |
@@ -21,7 +21,7 @@ Vorschlag für strukturierte Ereignisse, damit die Grafik nicht den Text in `bat
 {"id": 119, "tick": 412, "type": "destroyed", "target": "red_2", "kind": "armor", "side": "red", "at": [325, 260]}
 ```
 
-- `id` steigt fortlaufend, damit der Client kein Ereignis doppelt abspielt. Fehlschüsse haben `damage` 0.
+- `id` steigt innerhalb eines Laufs fortlaufend. Der Client setzt seinen Abspielcursor zurück, wenn sich `battle.event_generation` ändert. Das geschieht bei Neustart, Reset oder Snapshot-Restore. Fehlschüsse haben `damage` 0.
 - Koordinaten gehören ins Ereignis, weil zerstörte Einheiten im selben Tick aus `objects` verschwinden.
 - Ereignisse der letzten 20 Ticks behalten. Der Client sieht bei 4× nicht jeden Tick einzeln.
 - Bestehende Snapshots und Prüfsummen bleiben gültig. Das Textprotokoll bleibt für die Anzeige erhalten.

@@ -341,3 +341,29 @@ def test_preview_explains_target_choice():
     assert diagnostics["blue_1"]["shot"] == (
         "red_1 · 25 Matrixschaden · 60.0 Abstand · Gleichstand nach ID"
     )
+
+
+def test_structured_events_and_replay():
+    state, blue, red = duel()
+    blue.y, red.y = 430, 370
+    weapon = state.battle.weapons["rifle"]
+    weapon.accuracy = 0
+    state.advance(1)
+    events = state.model_dump()["battle"]["events"]
+    assert events[0] == {"id": 1, "tick": 1, "type": "shot", "source": "blue_1",
+                         "target": "red_1", "from": [300, 430], "to": [300, 370], "damage": 0}
+    assert [event["damage"] for event in events] == [0, 0]
+    weapon.accuracy = 100
+    blue.hp = red.hp = 25
+    restored = type(state).model_validate_json(state.model_dump_json())
+    for game in (state, restored):
+        game.advance(weapon.cooldown)
+    assert restored == state
+    events = state.model_dump()["battle"]["events"]
+    assert [e["id"] for e in events] == list(range(1, 7))
+    assert [e["damage"] for e in events[2:4]] == [25, 25]
+    assert {e["target"]: e["at"] for e in events[4:]} == {
+        "red_1": [300, 370], "blue_1": [300, 430]}
+    state.advance(20)
+    assert state.battle.events == []
+    assert state.battle.event_sequence == 6

@@ -53,7 +53,33 @@ class Order(Record):
     progress: dict[str, int] = {}
 
 
+class ShotEvent(Record):
+    model_config = ConfigDict(serialize_by_alias=True, validate_by_name=True)
+
+    id: int
+    tick: int
+    type: Literal["shot"] = "shot"
+    source: str
+    target: str
+    from_: list[int] = Field(alias="from")
+    to: list[int]
+    damage: int
+
+
+class DestroyedEvent(Record):
+    id: int
+    tick: int
+    type: Literal["destroyed"] = "destroyed"
+    target: str
+    kind: str
+    side: Side
+    at: list[int]
+
+
 class Battle(Record):
+    events: list[ShotEvent | DestroyedEvent] = Field(default_factory=list)
+    event_sequence: int = 0
+    event_generation: int = 0
     economy: Economy | None = None
     weapons: dict[str, Weapon]
     pool: dict[str, str]
@@ -358,6 +384,7 @@ def advance(state, diagnostics=None):
                 if diagnostics is not None:
                     diagnostics[key]["reason"] = "Kein freier Bewegungsschritt"
 
+    b.events = [event for event in b.events if event.tick > state.tick - 20]
     damage = Counter()
     for key, unit in sorted(objects.items()):
         w = b.weapons.get(unit.kind)
@@ -387,11 +414,21 @@ def advance(state, diagnostics=None):
                 amount = (amount*percent+50)//100
             damage[victim] += amount
             b.ready[key] = state.tick+w.cooldown
+            b.event_sequence += 1
+            b.events.append(ShotEvent.model_validate({
+                "id": b.event_sequence, "tick": state.tick, "source": key, "target": victim,
+                "from": list(position(unit)), "to": list(position(objects[victim])), "damage": amount,
+            }))
             b.log.append(f"{state.tick} · {key} → {victim} · −{amount}")
     for key, amount in damage.items():
         obj = objects[key]
         obj.hp = max(0,obj.hp-amount)
         if not obj.hp and obj.kind != "base":
+            b.event_sequence += 1
+            b.events.append(DestroyedEvent(
+                id=b.event_sequence, tick=state.tick, target=key,
+                kind=obj.kind, side=obj.side, at=list(position(obj)),
+            ))
             del objects[key]
             if b.economy:
                 b.economy.cargo.pop(key, None)

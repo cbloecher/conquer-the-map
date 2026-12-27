@@ -207,6 +207,9 @@ async def command(cmd: Command, role=Depends(developer)):
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     state.revision = cmd.revision + 1
+    if state.battle and action in ("training", "reset", "restore"):
+        state.battle.event_generation = state.revision
+        state.battle.events.clear()
     store.save(state, action, role)
     app.state.world = state
     return state.model_dump(exclude={"initial", "rng"})
