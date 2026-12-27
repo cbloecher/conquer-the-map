@@ -1,0 +1,11 @@
+{
+  "weapons": {
+    "rifle": {"speed": 4, "reach": 91, "cooldown": 9, "accuracy": 90, "damage": {"rifle": 25, "armor": 9, "gun": 30, "base": 24}},
+    "armor": {"speed": 3, "reach": 122, "cooldown": 15, "accuracy": 85, "moving_fire": true, "damage": {"rifle": 39, "armor": 62, "gun": 75, "base": 114}},
+    "gun": {"speed": 2, "reach": 201, "minimum": 60, "cooldown": 22, "accuracy": 80, "indirect": true, "damage": {"rifle": 55, "armor": 84, "gun": 70, "base": 155}}
+  },
+  "pool": {
+    "blue_1":"rifle","blue_2":"rifle","blue_3":"rifle","blue_4":"armor","blue_5":"armor","blue_6":"gun",
+    "red_1":"rifle","red_2":"rifle","red_3":"rifle","red_4":"armor","red_5":"armor","red_6":"gun"
+  }
+}

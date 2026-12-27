@@ -16,6 +16,10 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:${DB_PASSWORD}@db/postgres
       CTM_ADMIN_TOKEN: ${CTM_ADMIN_TOKEN:?Set CTM_ADMIN_TOKEN}
+      CTM_EDITOR_TOKEN: ${CTM_EDITOR_TOKEN:-}
+      CTM_READER_TOKEN: ${CTM_READER_TOKEN:-}
+      CTM_BLUE_TOKEN: ${CTM_BLUE_TOKEN:-}
+      CTM_RED_TOKEN: ${CTM_RED_TOKEN:-}
     depends_on:
       db:
         condition: service_healthy

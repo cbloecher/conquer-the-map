@@ -3,13 +3,48 @@ import os
 from pathlib import Path
 import sqlite3
 
-from engine.world import Scenario, State
+from engine.world import Rules, Scenario, State
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def scenario():
     return Scenario.model_validate_json((ROOT / "scenarios/p0.json").read_text())
+
+
+def training(seed, scripted=False, river=False, economy=False):
+    from engine.battle import Battle
+    from engine.world import Kind, Terrain
+    scene = scenario()
+    scene.objects = {i: o for i, o in scene.objects.items() if o.kind == "base"}
+    scene.packs[scene.pack].types["gun"] = Kind(name="Artillerie", symbol="artillery", hp=115)
+    if river:
+        scene.terrain.extend(Terrain(kind="river", x=x, y=500, radius=24)
+                             for x in (*range(0, 241, 40), *range(360, 601, 40)))
+    state = State.create(scene, seed)
+    state.battle = Battle.model_validate_json((ROOT / "scenarios/p1.json").read_text())
+    state.battle.scripted = scripted
+    if economy:
+        from engine.battle import Weapon
+        from engine.economy import Economy, Recipe
+        scene = state.scene
+        kind = Kind(name="Sammler", symbol="collector", hp=90)
+        for config in (state.initial, scene):
+            config.packs[config.pack].types["collector"] = kind
+        battle = state.battle
+        for weapon in battle.weapons.values():
+            weapon.damage["collector"] = weapon.damage["rifle"]
+        battle.weapons["collector"] = Weapon(speed=4, reach=1, cooldown=10, accuracy=0, damage={})
+        for side in ("blue", "red"):
+            battle.pool[f"{side}_collector"] = "collector"
+        battle.economy = Economy(
+            stock={"blue": 0, "red": 0},
+            sources={i: 120 for i, t in enumerate(scene.terrain) if t.kind == "source"},
+            recipes={name: Recipe(cost=cost, ticks=ticks) for name, cost, ticks in
+                     (("rifle", 10, 50), ("armor", 25, 100), ("gun", 30, 120), ("collector", 15, 60))},
+            queue={"blue": [], "red": []},
+        )
+    return state
 
 
 class Store:
@@ -20,11 +55,33 @@ class Store:
             import psycopg
             self.db = psycopg.connect(url, autocommit=True)
             if not self.db.execute("SELECT pg_try_advisory_lock(84001)").fetchone()[0]:
+                self.db.close()
                 raise RuntimeError("Sandbox bereits aktiv")
         else:
             self.db = sqlite3.connect(url, check_same_thread=False, isolation_level=None)
-        sql = Path(__file__).with_name("001.sql").read_text()
-        self.db.execute(sql.replace("INTEGER PRIMARY KEY", "BIGSERIAL PRIMARY KEY") if self.pg else sql)
+        for migration in ("001.sql", "002.sql"):
+            sql = Path(__file__).with_name(migration).read_text()
+            if self.pg:
+                sql = sql.replace("INTEGER PRIMARY KEY", "BIGSERIAL PRIMARY KEY")
+            self.db.execute(sql)
+
+    def draft(self, name, rules, author):
+        return self.query("""INSERT INTO rule_versions(name, payload, author)
+                          VALUES (?, ?, ?) RETURNING id""",
+                          name, rules.model_dump_json(), author).fetchone()[0]
+
+    def versions(self):
+        rows = self.query("SELECT id,name,payload,author FROM rule_versions ORDER BY id DESC")
+        return [dict(id=i, name=n, rules=Rules.model_validate_json(payload), author=a)
+                for i, n, payload, a in rows]
+
+    def rules(self, version):
+        if version == 0:
+            return Rules()
+        row = self.query("SELECT payload FROM rule_versions WHERE id=?", version).fetchone()
+        if not row:
+            raise ValueError("Unbekannte Regelversion")
+        return Rules.model_validate_json(row[0])
 
     def query(self, sql, *args):
         return self.db.execute(sql.replace("?", "%s") if self.pg else sql, args)

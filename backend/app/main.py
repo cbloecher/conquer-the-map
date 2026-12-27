@@ -6,8 +6,9 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 
-from app.store import Store, scenario
-from engine.world import Model, Scenario, State
+from app.store import Store, scenario, training
+from engine.battle import Global, Mission, Profile, Route, Side, Weapon, advance as battle_tick, dispatch_package
+from engine.world import Model, Name, Rules, Scenario, State
 
 
 async def clock(app):
@@ -26,6 +27,8 @@ async def clock(app):
                 app.state.store.save(candidate, "clock")
                 app.state.world = state = candidate
                 remainder -= .1
+                if state.status == "ended":
+                    break
         else:
             remainder = 0
         previous = now
@@ -48,10 +51,39 @@ async def lifespan(app):
 app = FastAPI(lifespan=lifespan)
 
 
-def admin(authorization: str = Header("")):
-    token = os.environ.get("CTM_ADMIN_TOKEN")
-    if not token or not secrets.compare_digest(authorization.encode(), f"Bearer {token}".encode()):
+def identity(authorization: str = Header("")):
+    roles = {"reader": "CTM_READER_TOKEN", "editor": "CTM_EDITOR_TOKEN",
+             "developer": "CTM_ADMIN_TOKEN", "blue": "CTM_BLUE_TOKEN", "red": "CTM_RED_TOKEN"}
+    matches = [role for role, key in roles.items()
+               if (token := os.getenv(key)) and
+               secrets.compare_digest(authorization.encode(), f"Bearer {token}".encode())]
+    if len(matches) != 1:
+        raise HTTPException(403, "Eindeutiger Adminzugang erforderlich")
+    return matches[0]
+
+
+def admin(role=Depends(identity)):
+    if role not in ("reader", "editor", "developer"):
         raise HTTPException(403, "Adminzugang erforderlich")
+    return role
+
+
+def developer(role=Depends(admin)):
+    if role != "developer":
+        raise HTTPException(403, "Entwicklerrolle erforderlich")
+    return role
+
+
+class Draft(Model):
+    name: Name
+    rules: Rules
+
+
+@app.post("/api/admin/rules", status_code=201)
+async def save_rules(draft: Draft, role=Depends(admin)):
+    if role not in ("editor", "developer"):
+        raise HTTPException(403, "Keine Schreibberechtigung")
+    return {"id": app.state.store.draft(draft.name, draft.rules, role)}
 
 
 @app.get("/health")
@@ -80,36 +112,69 @@ async def live(ws: WebSocket):
 
 
 class Command(Model):
-    action: Literal["start", "pause", "step", "end", "reset", "speed", "snapshot", "restore", "edit", "new"]
+    action: Literal["start", "pause", "step", "end", "reset", "speed", "snapshot", "restore", "edit", "new", "activate", "training", "weapons", "skin"]
     revision: int
+    skin: Literal["modern-military", "contrast"] | None = None
+    weapons: dict[str, Weapon] | None = None
+    river: bool = False
+    economy: bool = False
+    scripted: bool = False
     speed: Literal[1, 2, 4] = 1
     seed: int = 42
     snapshot: int = 0
+    version: int | None = None
     scene: Scenario | None = None
 
 
-@app.get("/api/admin", dependencies=[Depends(admin)])
-async def history():
+@app.get("/api/admin")
+async def history(role=Depends(admin)):
     store = app.state.store
-    return {"snapshots": store.query("SELECT id,tick FROM journal WHERE action='snapshot' ORDER BY id DESC").fetchall(),
-            "events": store.query("SELECT action,tick FROM journal WHERE actor='admin' ORDER BY id DESC LIMIT 10").fetchall()}
+    return {"role": role, "versions": store.versions(), "snapshots": store.query("SELECT id,tick FROM journal WHERE action='snapshot' ORDER BY id DESC").fetchall(),
+            "events": store.query("SELECT action,tick,actor FROM journal WHERE actor<>'system' ORDER BY id DESC LIMIT 10").fetchall()}
 
 
-@app.post("/api/admin", dependencies=[Depends(admin)])
-async def command(cmd: Command):
+@app.get("/api/admin/routes")
+async def routes(role=Depends(admin)):
+    state = app.state.world.model_copy(deep=True)
+    diagnostics = {}
+    if state.battle and state.status != "ended":
+        battle_tick(state, diagnostics)
+    return {"tick": state.tick, "units": diagnostics}
+
+
+@app.post("/api/admin")
+async def command(cmd: Command, role=Depends(developer)):
     store = app.state.store
     state = app.state.world.model_copy(deep=True)
     if cmd.revision != state.revision:
         raise HTTPException(409, "Stand veraltet")
     action = cmd.action
-    if state.status == "ended" and action not in ("new", "reset", "restore", "snapshot"):
+    if state.battle and action in ("edit", "activate"):
+        raise HTTPException(409, "Szenario im Gefecht gesperrt")
+    if state.status == "ended" and action not in ("training", "new", "reset", "restore", "snapshot", "skin"):
         raise HTTPException(409, "Lauf beendet")
     try:
         match action:
+            case "skin":
+                if cmd.skin is None:
+                    raise ValueError("Skinset auswählen")
+                state.skin = cmd.skin
+            case "weapons":
+                if not state.battle or state.status != "paused":
+                    raise HTTPException(409, "Nur in einem pausierten Gefecht verfügbar")
+                current = state.battle.weapons
+                if not cmd.weapons or set(cmd.weapons) != set(current):
+                    raise ValueError("Alle Angreifertypen angeben")
+                for key, weapon in cmd.weapons.items():
+                    if set(weapon.damage) != set(current[key].damage):
+                        raise ValueError(f"Unvollständige Zielmatrix für {key}")
+                state.battle.weapons = cmd.weapons
+            case "training":
+                state = training(cmd.seed, cmd.scripted, cmd.river, cmd.economy)
             case "new":
                 state = State.create(scenario(), cmd.seed)
             case "reset":
-                state = State.create(state.initial, state.seed)
+                state = training(state.seed, state.battle.scripted, any(t.kind == "river" for t in state.initial.terrain), state.battle.economy is not None) if state.battle else State.create(state.initial, state.seed)
             case "start":
                 state.status = "running"
             case "pause":
@@ -125,13 +190,100 @@ async def command(cmd: Command):
             case "restore":
                 state = store.load(cmd.snapshot)
                 state.status = "paused"
+            case "activate":
+                if state.status != "paused" or cmd.version is None:
+                    raise HTTPException(409, "Version auswählen und zuerst pausieren")
+                state.scene.rules = store.rules(cmd.version)
+                state.rule_version = cmd.version
+                action = f"activate #{cmd.version}"
             case "edit":
                 if state.status != "paused" or not cmd.scene:
                     raise HTTPException(409, "Bearbeitung nur in Pause")
+                if cmd.scene.rules != state.scene.rules:
+                    raise HTTPException(409, "Regeln separat als Version aktivieren")
+                if any(not obj.hp for obj in cmd.scene.objects.values()):
+                    raise HTTPException(422, "HQ muss aktiv sein")
                 state.scene = cmd.scene
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     state.revision = cmd.revision + 1
-    store.save(state, action, "admin")
+    store.save(state, action, role)
     app.state.world = state
     return state.model_dump(exclude={"initial", "rng"})
+
+
+class BattleCommand(Model):
+    side: Side
+    revision: int
+
+
+class Deployment(BattleCommand):
+    kind: str | None = None
+    count: int | None = None
+    package: dict[str,int] | None = None
+    resource: int | None = None
+    escort: str | None = None
+    mission: Mission
+    route: Route = "direct"
+    source: str | None = None
+    profile: Profile = "defensive"
+    points: list[list[int]] = []
+
+
+class GlobalCommand(BattleCommand):
+    command: Global
+
+
+class ProductionCommand(BattleCommand):
+    kind: str
+    count: int
+
+
+def apply_command(cmd, role):
+    if role not in (cmd.side, "developer"):
+        raise HTTPException(403, "Kein Zugriff auf diese Partei")
+    state = app.state.world.model_copy(deep=True)
+    if not state.battle or state.status != "running" or state.battle.scripted:
+        raise HTTPException(409, "Manuelles Gefecht starten")
+    if cmd.revision != state.revision:
+        raise HTTPException(409, "Stand veraltet. Erneut senden.")
+    try:
+        if isinstance(cmd, ProductionCommand):
+            action = "produce"
+            if not state.battle.economy:
+                raise ValueError("Produktion nur im Wirtschaftsgefecht")
+            state.battle.economy.enqueue(cmd.side, cmd.kind, cmd.count)
+        elif isinstance(cmd, GlobalCommand):
+            action = cmd.command
+            if action=="resume":
+                state.battle.overrides.pop(cmd.side,None)
+            else:
+                state.battle.overrides[cmd.side] = action
+        else:
+            action = cmd.mission
+            package = cmd.package
+            if package is None and cmd.kind and cmd.count is not None:
+                package = {cmd.kind:cmd.count}
+            elif package is None or cmd.kind is not None or cmd.count is not None:
+                raise ValueError("Genau ein Paket angeben")
+            dispatch_package(state,cmd.side,package,cmd.mission,cmd.route,cmd.source,cmd.profile,cmd.points,cmd.escort,cmd.resource)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    state.revision += 1
+    app.state.store.save(state, action, cmd.side)
+    app.state.world = state
+    return {"revision": state.revision}
+
+
+@app.post("/api/orders")
+async def deploy(cmd: Deployment, role=Depends(identity)):
+    return apply_command(cmd,role)
+
+
+@app.post("/api/global")
+async def global_order(cmd: GlobalCommand, role=Depends(identity)):
+    return apply_command(cmd,role)
+
+@app.post("/api/production")
+async def production(cmd: ProductionCommand, role=Depends(identity)):
+    return apply_command(cmd, role)

@@ -23,3 +23,24 @@ def test_replay(tmp_path):
     other = State.create(scenario(), 43)
     other.advance(600)
     assert other.scene != direct.scene
+
+
+def test_symbols_and_rules():
+    import json
+    from pathlib import Path
+    from typing import get_args
+    from engine.world import Kind
+    folder = Path(__file__).resolve().parents[3] / "web/public/art/modern-military"
+    if folder.exists():
+        manifest = json.loads((folder / "manifest.json").read_text())
+        assert all((folder / art["src"]).is_file() for art in manifest.values())
+        assert set(get_args(Kind.model_fields["symbol"].annotation)) == {
+            k for k, art in manifest.items() if not art["src"].startswith("terrain/")
+        }
+    world = State.create(scenario(), 42)
+    world.scene.rules.patrol_interval = 3
+    world.scene.rules.patrol_step = 11
+    x = world.scene.objects["scout_blue"].x
+    world.advance(3)
+    assert abs(world.scene.objects["scout_blue"].x - x) == 11
+    assert State.model_validate_json(world.model_dump_json()) == world

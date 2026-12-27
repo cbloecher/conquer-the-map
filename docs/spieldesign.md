@@ -52,7 +52,7 @@ Feste, symmetrische 2D-Karten für den MVP, jeweils eine Karte für 2, 3 und 4 T
 - Zentraler Hill, endliche natürliche Rohstoffvorkommen, vergleichbar sichere basisnahe und umkämpfte zentrale Vorkommen; passierbare Flächen und Hindernisse (Flüsse, Felsen, Gebäude, Brücken/Engstellen).
 - Freies zweidimensionales Spielfeld, kein sichtbares Bewegungskachelraster. Internes Raster für Wegfindung zulässig. Keine komplexen Geländemodifikatoren für den MVP.
 - Mehrere mögliche Angriffs-/Nachschubwege, nicht zwangsläufig über den Hill.
-- Eigene Einheiten: weiche räumliche Kollision und Ausweichen, keine dauerhafte Selbstblockade. Feindliche Einheiten: harte Kollision; nicht durch Gegner laufen. Statische unpassierbare Objekte: harte Hindernisse. Einheitengröße als Typmerkmal.
+- Eigene mobile Einheiten dürfen sich ungehindert passieren. Sie blockieren weder Wege noch HQ-Ausgänge und erzwingen kein Ausweichen oder Abbremsen. Feindliche Einheiten: harte Kollision; nicht durch Gegner laufen. Statische unpassierbare Objekte: harte Hindernisse. Einheitengröße als Typmerkmal.
 - Bewegungs- und Beschussblockade getrennte Eigenschaften: Fluss blockiert Bewegung, nicht zwangsläufig Feuer; Gebäude/Felsen blockieren beides; Brücken ermöglichen Bewegung; Barrikaden später konfigurierbar.
 - Kürzester passierbarer Weg plus optionale Wegpunkte für MVP. Blockade durch Gegner: Reaktion entsprechend Verhalten (aggressiv freikämpfen, ausweichend Alternativroute, defensiv Auftrag beachten). Ist kein gangbarer Weg bzw. keine sinnvolle Aktion möglich, warten und erneut prüfen. Sichere bzw. risikobewertete Routen später.
 - Karte getrennt vom Regelwerk, enthält Startpositionen, Terrain/Objekte, Rohstoffquellen, POIs und Bauplätze; keine Flaggenpositionen mehr.

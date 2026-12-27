@@ -20,7 +20,7 @@ Jede Phase setzt die Abnahme der vorherigen voraus. Pro Phase werden Migrationen
 
 ### 1 · Kampf und Aufträge aus Startbeständen
 
-1. Freie 2D-Koordinaten, nach Typgröße erweiterte Hindernisse, A* auf internem Raster mit Wegglättung, getrennte Bewegungs- und Feuerlinien implementieren. Freundlich weich ausweichen, Gegner und Gelände hart sperren, auch bei schnellen Bewegungen. Aggressive Einheiten kämpfen sich frei, defensive halten die Route, missionsorientierte priorisieren das Ziel, ausweichende suchen Umwege.
+1. Freie 2D-Koordinaten, nach Typgröße erweiterte Hindernisse, A* auf internem Raster mit Wegglättung, getrennte Bewegungs- und Feuerlinien implementieren. Eigene mobile Einheiten ungehindert passieren, Gegner und Gelände hart sperren, auch bei schnellen Bewegungen. Aggressive Einheiten kämpfen sich frei, defensive halten die Route, missionsorientierte priorisieren das Ziel, ausweichende suchen Umwege.
 2. Individuelle Poolobjekte einmalig als gemischtes Paket entsenden. Angriff, Halten, Patrouille, Eskorte und Rückruf mit Wegpunkten umsetzen. Keine dauerhafte Formation. Aufträge pausieren, ändern, direkt umleiten, teilen, zurückrufen und beenden. Globale Übersteuerung für HQ-Rückzug, Hill-Sammlung, Entsendestopp, HQ-Verteidigung und Fortsetzung getrennt speichern.
 3. Grundzustände von HQ und Hill, Zielwahl, Matrix und Kampfprotokoll ergänzen. Admin zeigt Route, Blockadegrund und Schussentscheidung. Handy erlaubt Auftrag vom Ziel oder vom Pool aus und zeigt zugeordnete Kräfte.
 

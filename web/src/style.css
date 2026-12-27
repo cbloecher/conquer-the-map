@@ -14,8 +14,8 @@ code{text-align:right}h2{font-size:18px;margin:0}
 svg{width:100%;height:100%;user-select:none}
 .zoom{position:absolute;right:6px;bottom:10px;display:grid}
 .zoom button{font-size:20px;width:44px;height:44px}
-button,input,textarea{background:#1d302d;color:inherit;padding:9px;border:1px solid #415650;border-radius:7px;margin:3px;max-width:98%}
-button{cursor:pointer}button:hover{border-color:#b9da89}.primary{background:#c4ed82;color:#142118;font-weight:bold}
+:where(button,input,textarea):not(.editor *):not(.v-overlay *){background:#1d302d;color:inherit;padding:9px;border:1px solid #415650;border-radius:7px;margin:3px;max-width:98%}
+button{cursor:pointer}button:not(.editor *):hover{border-color:#b9da89}.primary{background:#c4ed82;color:#142118;font-weight:bold}
 aside{width:300px;overflow:auto;padding:16px;background:#15221f;border-radius:12px}
 aside:last-child{width:365px}h3,p,span{color:#a1b5b0}
 textarea{width:98%;height:55vh;font:13px/1.45 monospace}
@@ -23,3 +23,10 @@ input[type=number]{width:115px}
 [role=alert]{color:#ff9486;overflow-wrap:anywhere}
 .admin{min-width:1000px}
 @media(max-width:650px){header small{display:none}main{padding:6px}}
+.field{display:grid;place-items:center;container-type:size}
+.board{position:relative;width:min(100cqw,75cqh);aspect-ratio:3/4}
+.board svg{display:block}
+.editor{margin-top:16px}.editor .v-btn{margin-bottom:10px}.editor input{width:100%}
+section{position:relative}
+.view-side{padding:3px 12px;background:#1a2826}
+.view-side select{margin-left:6px;color:inherit;background:#1d302d;border:1px solid #415650;border-radius:4px;padding:4px}

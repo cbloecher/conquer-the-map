@@ -1,9 +1,27 @@
 <script setup lang="ts">
-import {computed,ref} from 'vue'
-const props=defineProps<{scene:any, selected:string}>()
-defineEmits(['select'])
+import Markers from './Markers.vue'
+import {computed,ref,watch} from 'vue'
+const props=defineProps<{scene:any, skin:string, flipped:boolean, route?:any, selected:string,points:number[][],drawing:boolean}>()
+const emit=defineEmits(['select','point','target'])
+let origin:number[]|undefined
+function press(e:PointerEvent){
+ pointers.set(e.pointerId,[e.clientX,e.clientY])
+ origin=pointers.size===1?[e.clientX,e.clientY]:undefined
+}
+function release(e:PointerEvent){
+ pointers.delete(e.pointerId)
+ if(props.drawing&&origin&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])<7){
+  const rect=(e.currentTarget as HTMLElement).querySelector('.board')!.getBoundingClientRect()
+  let px=Math.round((e.clientX-rect.left)*600/rect.width)
+  let py=Math.round((e.clientY-rect.top)*800/rect.height)
+  if(props.flipped){px=600-px;py=800-py}
+  if(px>=16&&px<=584&&py>=16&&py<=784)emit('point',[px,py])
+ }
+ origin=undefined
+}
 const pack=computed(()=>props.scene.packs[props.scene.pack])
 const scale=ref(1), x=ref(0), y=ref(0)
+watch(()=>props.flipped,()=>{x.value=y.value=0})
 const pointers=new Map<number,number[]>()
 function zoom(f:number){
  scale.value=Math.min(4,Math.max(1,scale.value*f))
@@ -26,23 +44,29 @@ function move(e:PointerEvent){
   y.value=Math.max(-dy,Math.min(dy,y.value+e.clientY-p[1]))
  }
 }
-const paths:Record<string,string>={
- hq:'M-14 10V-6L0-16L14-6V10H6V0H-6V10Z',
- infantry:'M-13-9H13V9H-13ZM-13-9L13 9M-13 9L13-9',
- tank:'M-7-8H7A8 8 0 0 1 7 8H-7A8 8 0 0 1-7-8ZM0 0H19',
- tower:'M-8 12H8L5-4H-5ZM-10-10H10V-4H-10Z',
- supply:'M-12 0H12M0-12V12'
-}
+const contrast=computed(()=>props.skin==='contrast')
+const blue=computed(()=>contrast.value?'#5fffee':'#66ceff')
+const red=computed(()=>contrast.value?'#ffcd55':'#ff8777')
+const markers=computed(()=>[
+ ...props.scene.terrain.filter((t:any)=>t.kind!=='river').map((t:any,i:number)=>({
+  key:'t:'+i,x:t.x,y:t.y,size:t.kind==='hill'?58:t.radius*1.55,
+  color:t.kind==='hill'?'#dfeca0':t.kind==='source'?'#f3bd64':'#abb9b4',symbol:t.kind
+ })),
+ ...Object.entries(props.scene.objects).map(([key,o]:[string,any])=>({
+  key,x:o.x,y:o.y,size:40,color:o.side==='blue'?blue.value:red.value,symbol:pack.value.types[o.kind].symbol
+ }))
+])
 </script>
 <template>
-<div class="field" @wheel.prevent="zoom($event.deltaY<0?1.2:1/1.2)"
- @pointerdown="pointers.set($event.pointerId,[$event.clientX,$event.clientY])"
- @pointermove="move" @pointerup="pointers.delete($event.pointerId)" @pointercancel="pointers.delete($event.pointerId)" @pointerleave="pointers.delete($event.pointerId)">
-<svg viewBox="0 0 600 800" :style="{transform:'translate('+x+'px,'+y+'px) scale('+scale+')'}">
+<div class="field" :data-skin="skin" @wheel.prevent="zoom($event.deltaY<0?1.2:1/1.2)"
+ @pointerdown="press"
+ @pointermove="move" @pointerup="release" @pointercancel="pointers.delete($event.pointerId)" @pointerleave="pointers.delete($event.pointerId)">
+<div class="board" :data-facing="flipped?'red':'blue'" :style="{transform:'translate('+x+'px,'+y+'px) scale('+scale+') rotate('+(flipped?180:0)+'deg)'}">
+<svg viewBox="0 0 600 800">
 <defs>
  <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" stroke="#90bca622" fill="none"/></pattern>
  <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="#adc2ad55"/></pattern>
- <radialGradient id="land"><stop stop-color="#31493f"/><stop offset="1" stop-color="#182c29"/></radialGradient>
+ <radialGradient id="land"><stop :stop-color="contrast?'#303254':'#31493f'"/><stop offset="1" :stop-color="contrast?'#111226':'#182c29'"/></radialGradient>
 </defs>
 <rect width="600" height="800" fill="url(#land)"/>
 <g v-for="(c,i) in [[-40,170],[640,630],[35,780],[565,20],[300,400]]" :key="i" :transform="'translate('+c+') rotate('+i*57+')'">
@@ -50,21 +74,30 @@ const paths:Record<string,string>={
 </g>
 <rect width="600" height="800" fill="url(#grid)"/>
 <g v-for="(a,i) in scene.terrain" :key="i" :transform="'translate('+a.x+','+a.y+')'">
- <g v-if="a.kind==='hill'" fill="#dfeca0" text-anchor="middle">
+ <g v-if="a.kind==='hill'" data-map-target="hill" @click="!drawing&&emit('target','hill')" fill="#dfeca0" text-anchor="middle">
   <circle :r="a.radius" fill="#d2ed7610" stroke="#ccdf90" stroke-dasharray="6 6" stroke-width="2"/>
-  <path d="M-20 1L-5-20L10 1ZM3-10L10-18L23 1H10" fill="none" stroke="currentColor" stroke-width="3"/>
-  <text y="25" font-size="16" letter-spacing="3">HILL</text>
  </g>
- <g v-else-if="a.kind==='source'" fill="#f3bd64"><circle :r="a.radius" fill="#fac96016" stroke="#f3bd64"/><path d="M0-12L10-4L0 3L-10-4ZM-10 1L0 8L10 1V6L0 13L-10 6Z"/></g>
- <circle v-else :r="a.radius" fill="url(#hatch)" stroke="#81928b"/>
+ <g v-else-if="a.kind==='source'" fill="#f3bd64"><circle :r="a.radius" fill="#fac96016" stroke="#f3bd64"/></g>
+ <circle v-else-if="a.kind==='river'" :r="a.radius" fill="#43809a"/>
+ <circle v-else :r="a.radius" fill="#233332" stroke="#81928b"/>
 </g>
-<g v-for="(o,id) in scene.objects" :key="id" :transform="'translate('+o.x+','+o.y+')'" :color="o.side==='blue'?'#66ceff':'#ff8777'" style="cursor:pointer" @click="$emit('select',id)">
+<g v-for="(o,id) in scene.objects" :key="id" :data-unit="id" :transform="'translate('+o.x+','+o.y+')'" :color="o.side==='blue'?blue:red" style="cursor:pointer" @click="!drawing&&(emit('select',id),String(id).startsWith('hq_')&&emit('target',id))">
  <circle v-if="selected===id" r="34" fill="none" stroke="white" stroke-width="2"/>
- <circle r="26" fill="#102020" stroke="currentColor" stroke-width="3"/>
- <path :d="paths[pack.types[o.kind].symbol]" fill="none" stroke="currentColor" stroke-width="3"/>
- <rect x="-18" y="29" height="4" :width="36*o.hp/pack.types[o.kind].hp" fill="currentColor"/>
+ <rect v-if="contrast" x="-26" y="-26" width="52" height="52" rx="8" fill="#111226" stroke="currentColor" stroke-width="3"/>
+ <circle v-else r="26" fill="#102020" stroke="currentColor" stroke-width="3"/>
+ <rect x="-18" :y="flipped?-33:29" height="4" :width="36*o.hp/pack.types[o.kind].hp" fill="currentColor"/>
 </g>
+<g pointer-events="none">
+<template v-if="route?.next&&scene.objects[selected]">
+<line :x1="scene.objects[selected].x" :y1="scene.objects[selected].y" :x2="route.next[0]" :y2="route.next[1]" stroke="#fff" stroke-width="4"/>
+<line :x1="route.next[0]" :y1="route.next[1]" :x2="route.goal[0]" :y2="route.goal[1]" stroke="#fff" opacity=".5" stroke-dasharray="5 6" stroke-width="3"/>
+</template>
+<polyline v-if="points.length" :points="points.map(p=>p.join(',')).join(' ')" fill="none" stroke="#f8ef91" stroke-width="3" stroke-dasharray="6 4"/>
+<g v-for="(p,i) in points" :key="i" :transform="'translate('+p+')'">
+<circle r="16" fill="#efe77c"/><text :transform="flipped?'rotate(180)':undefined" text-anchor="middle" y="6" fill="#132323" font-size="18">{{i+1}}</text>
+</g></g>
 </svg>
-<div class="zoom"><button @click="zoom(1.3)">+</button><button @click="zoom(1/1.3)">−</button><button @click="zoom(0)">⌖</button></div>
+<Suspense><Markers :markers="markers" :flipped="flipped"/></Suspense></div>
+<div class="zoom" @pointerup.stop @pointerdown.stop><button @click="zoom(1.3)">+</button><button @click="zoom(1/1.3)">−</button><button @click="zoom(0)">⌖</button></div>
 </div>
 </template>
