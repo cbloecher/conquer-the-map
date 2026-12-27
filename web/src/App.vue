@@ -4,6 +4,7 @@ import Rules from './Rules.vue'
 import Weapons from './Weapons.vue'
 import Battle from './Battle.vue'
 import Field from './Map.vue'
+import Player from './Player.vue'
 const Editor=defineAsyncComponent(()=>import('./Editor.vue'))
 const raw=ref(false)
 const configuring=ref(false)
@@ -190,28 +191,24 @@ function edit(){
 }
 </script>
 <template>
+<Player v-if="!admin&&!lobbyPage&&world&&gameMatches" v-model:side="party" :world="world" :online="online" :joined="joined" :name="joinedName"
+ :token="joined?playerToken:''" :error="partyError" @release="releaseParty"/>
+<template v-else>
 <header>
  <strong><b>◈</b> Conquer the Map</strong>
  <small v-if="admin">Admin</small>
- <nav v-if="!admin&&!lobbyPage" class="title-actions" aria-label="Partie-Navigation">
-  <a href="/" class="title-icon" aria-label="Zur Lobby" title="Zur Lobby">
-   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 10v11h14V10M10 21v-7h4v7"/></svg>
-  </a>
-  <button v-if="joined" class="title-icon" type="button" aria-label="Platz freigeben" title="Platz freigeben"
-   :disabled="releasing" @click="releaseParty">
-   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4H4v16h8m-2-8h11m-4-4 4 4-4 4"/></svg>
-  </button>
- </nav>
+ <a v-if="!admin&&!lobbyPage" class="home" href="/">Zur Lobby</a>
 </header>
 <main v-if="lobbyPage" class="lobby-page">
 <form class="lan-lobby" @submit.prevent="claimSeat">
- <h2>LAN-Lobby</h2>
+ <h2>Lobby</h2>
  <span v-if="lobby">{{lobby.game==='running'?'Partie läuft':lobby.game==='paused'?'Partie pausiert':'Keine laufende Partie'}}</span>
- <a v-if="lobby?.game_id!=null" :href="'/game/'+lobby.game_id">Partie #{{lobby.game_id}} öffnen</a>
- <span v-if="lobby">Blau · {{lobby.seats.blue||'frei'}} · Rot · {{lobby.seats.red||'frei'}}</span>
+ <a v-if="lobby?.game_id!=null" :href="'/game/'+lobby.game_id">Laufende Partie ansehen</a>
  <input v-model.trim="playerName" placeholder="Dein Name" aria-label="Dein Name" maxlength="50" required>
- <label>Platz <select v-model="party"><option value="blue" :disabled="!!lobby?.seats.blue">Blau</option><option value="red" :disabled="!!lobby?.seats.red">Rot</option></select></label>
- <button :disabled="joining||!lobby||!!lobby.seats[party]">{{lobby?.game?'Beitreten':'Spiel starten'}}</button>
+ <div class="seats" role="group" aria-label="Platz">
+  <button v-for="(label,seat) in {blue:'Blau',red:'Rot'}" :key="seat" type="button" :data-seat="seat" :aria-pressed="party===seat&&!lobby?.seats[seat]" :disabled="!!lobby?.seats[seat]" @click="party=seat"><b>{{label}}</b>{{lobby?.seats[seat]||'frei'}}</button>
+ </div>
+ <button class="primary" :disabled="joining||!lobby||!!lobby.seats[party]">{{lobby?.game?'Beitreten':'Spiel starten'}}</button>
  <small v-if="partyError" role="alert">{{partyError}}</small>
 </form>
 </main>
@@ -248,7 +245,7 @@ function edit(){
 <div v-for="[id,tick] in history.snapshots" :key="id">#{{id}} · Tick {{tick}} <button @click="request('restore',{snapshot:id})">Laden</button></div>
 </div>
 <div v-if="developer&&world.battle" v-show="adminTab==='commands'" class="admin-panel">
-<Battle v-model:side="party" :map-target="mapTarget" v-model:points="points" v-model:drawing="drawing" :world="world" :admin-token="token" desktop/>
+<Battle v-model:side="party" :map-target="mapTarget" v-model:points="points" v-model:drawing="drawing" :world="world" :admin-token="token"/>
 </div>
 <div v-show="adminTab==='diagnostics'" class="admin-panel">
 <template v-if="world.battle">
@@ -265,9 +262,6 @@ function edit(){
 <div class="bar map-header">
  <div class="map-title">
   <strong>Sektor 01</strong>
-  <strong v-if="!admin&&joined" class="map-player" :data-party="party">
-   {{joinedName||'Spieler'}} ({{party==='blue'?'Blau':'Rot'}})
-  </strong>
  </div>
  <div class="map-meta">
   <span>{{({paused:'Pause',running:'Aktiv',ended:'Beendet'} as Record<string,string>)[world.status]}} · {{world.speed}}×</span>
@@ -284,11 +278,9 @@ function edit(){
 </select></label>
 <span aria-live="polite">{{skinPending?'Wird übernommen …':notice}}</span>
 </div>
-<p v-if="!admin&&partyError" class="map-feedback" role="alert">{{partyError}}</p>
-<Field :flipped="!admin&&party==='red'" :skin="world.skin" :events="world.battle?.events" :run="world.battle?.event_generation" :route="admin&&history?routes?.units[selected]:null" @target="world.battle&&(mapTarget={id:$event})" :points="points" :drawing="drawing" @point="points.length<12&&points.push($event)" :scene="scene" :selected="selected" @select="selected=$event"/>
+<Field :flipped="false" :skin="world.skin" :events="world.battle?.events" :run="world.battle?.event_generation" :route="admin&&history?routes?.units[selected]:null" @target="world.battle&&(mapTarget={id:$event})" :points="points" :drawing="drawing" @point="points.length<12&&points.push($event)" :scene="scene" :selected="selected" @select="selected=$event"/>
 <footer v-if="unit"><div><small>{{unit.side==='blue'?'BLAU':'ROT'}} / {{selected}}</small><h2>{{kind.name}}</h2></div><code>{{unit.hp}} / {{kind.hp}} HP<br>{{unit.x}} · {{unit.y}}</code></footer>
 <footer v-else>Objekt auf der Karte auswählen</footer>
-<Battle v-model:side="party" :map-target="mapTarget" v-model:points="points" v-model:drawing="drawing" v-if="world.battle&&(!admin||!history)" :world="world" admin-token="" :player-token="joined?playerToken:''" :desktop="false"/>
 </section>
 <aside v-if="admin&&history&&world.battle" class="admin-properties">
 <h2>Eigenschaften</h2>
@@ -320,4 +312,5 @@ function edit(){
 </template>
 </aside>
 </main>
+</template>
 </template>

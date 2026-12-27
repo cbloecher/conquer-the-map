@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed,ref,watch} from 'vue'
-const props=defineProps<{world:any,mapTarget:{id:string}|null,adminToken:string,playerToken?:string,desktop:boolean,points:number[][],drawing:boolean}>()
+import {useCommands} from './commands'
+const props=defineProps<{world:any,mapTarget:{id:string}|null,adminToken:string,points:number[][],drawing:boolean}>()
 const side=defineModel<string>('side',{required:true})
 const emit=defineEmits(['update:points','update:drawing'])
 const escort=ref('')
@@ -16,12 +17,12 @@ const profiles={defensive:'Defensiv',aggressive:'Aggressiv',mission:'Missionsori
 const globals:Record<string,string>={retreat:'Rückzug zum HQ',rally:'Am Hill sammeln',stop:'Entsendung stoppen',defend:'HQ verteidigen',resume:'Aufträge fortsetzen'}
 const b=computed(()=>props.world.battle)
 const source=ref('')
-const commandToken=computed(()=>props.adminToken||props.playerToken||'')
+const commandToken=computed(()=>props.adminToken)
 watch(candidates,ids=>{if(!ids.includes(escort.value))escort.value=''})
 const counts=ref<Record<string,number>>({rifle:1,armor:0,gun:0})
 const route=ref('direct'),message=ref('')
 type Panel = 'orders'|'economy'|'global'|'log'
-const panel=ref<Panel|null>(props.desktop?(b.value.scripted||b.value.winner?'log':'orders'):null)
+const panel=ref<Panel>(b.value.scripted||b.value.winner?'log':'orders')
 const panels=computed<{id:Panel,label:string}[]>(()=>[
  ...(!b.value.scripted&&!b.value.winner?[
   {id:'orders' as const,label:'Aufträge'},
@@ -31,7 +32,7 @@ const panels=computed<{id:Panel,label:string}[]>(()=>[
  {id:'log',label:'Kampflog'}
 ])
 watch(panels, items=>{
- if(panel.value&&!items.some(item=>item.id===panel.value))panel.value=props.desktop?'log':null
+ if(!items.some(item=>item.id===panel.value))panel.value='log'
 })
 const buttonLabels:Record<Panel,string>={orders:'Aufträge',economy:'Wirtschaft',global:'Global',log:'Kampflog'}
 const buttonIcons:Record<Panel,string>={
@@ -41,7 +42,7 @@ const buttonIcons:Record<Panel,string>={
  log:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',
 }
 function togglePanel(next:Panel){
- panel.value=!props.desktop&&panel.value===next?null:next
+ panel.value=next
  message.value=''
 }
 const selectedTarget=ref('')
@@ -64,43 +65,16 @@ const invalid=computed(()=>!Object.keys(pack.value).length||Object.entries(count
 function draw(value:boolean){
  emit('update:drawing',value)
  if(value)route.value='direct'
- if(!props.desktop)panel.value=value?null:'orders'
 }
 watch(side,()=>{source.value='';message.value='';emit('update:points',[])})
 watch(orders,()=>{if(!orders.value.includes(source.value))source.value=''})
-const busy=ref(false)
-const confirmedRevision=ref(0)
-watch(()=>props.world.battle.event_generation,()=>{confirmedRevision.value=0})
+const {busy,send:submit}=useCommands(()=>props.world,()=>commandToken.value)
 async function send(mission:string){
- busy.value=true
- try{
- const global=mission in globals
- const production=mission==='produce'
- const collect=mission==='collect'
- const payload=production?{kind:product.value,count:quantity.value}:global?{command:mission}:{package:mission==='collect'?{collector:1}:pack.value,mission,resource:mission==='collect'?resource.value:null,escort:mission==='escort'?escort.value:null,route:mission==='escort'||collect?'direct':route.value,profile:profile.value,points:mission==='escort'||collect?[]:props.points,source:collect?null:source.value||null}
- const url=production?'/api/production':global?'/api/global':'/api/orders'
- const generation=b.value.event_generation
- const commandSide=side.value
- const auth=commandToken.value
- const submit=(revision:number)=>fetch(url,{method:'POST',
-  headers:{Authorization:'Bearer '+auth,'Content-Type':'application/json'},
-  body:JSON.stringify({side:commandSide,...payload,revision,generation})})
- let result=await submit(Math.max(props.world.revision,confirmedRevision.value))
- let data=await result.json()
- if(result.status===409&&data.detail?.generation===generation&&typeof data.detail?.revision==='number'){
-  result=await submit(data.detail.revision)
-  data=await result.json()
- }
- if(result.ok){
-  if(b.value.event_generation===generation)confirmedRevision.value=data.revision
-  message.value=production?'Produktion eingeplant':global?globals[mission]:'Auftrag erteilt'
-  if(!global&&!production&&!collect){emit('update:points',[]);draw(false)}
- }else{
-  const detail=data.detail
-  message.value=typeof detail==='string'?detail:'Eingaben prüfen'
- }
- }catch{message.value='Verbindung prüfen'}
- finally{busy.value=false}
+ const global=mission in globals,production=mission==='produce',collect=mission==='collect'
+ const payload=production?{kind:product.value,count:quantity.value}:global?{command:mission}:{package:collect?{collector:1}:pack.value,mission,resource:collect?resource.value:null,escort:mission==='escort'?escort.value:null,route:mission==='escort'||collect?'direct':route.value,profile:profile.value,points:mission==='escort'||collect?[]:props.points,source:collect?null:source.value||null}
+ const problem=await submit(production?'production':global?'global':'orders',side.value,payload)
+ message.value=problem??(production?'Produktion eingeplant':global?globals[mission]:'Auftrag erteilt')
+ if(!problem&&!global&&!production&&!collect){emit('update:points',[]);draw(false)}
 }
 </script>
 <template>
@@ -120,15 +94,13 @@ async function send(mission:string){
   <span>{{buttonLabels[item.id]}}</span>
  </button>
 </nav>
-<div v-if="panel&&!drawing" class="commands" :class="{sheet:!desktop}">
+<div v-if="panel&&!drawing" class="commands">
 <div class="panel-heading">
  <h3>{{panels.find(item=>item.id===panel)?.label}}</h3>
- <button v-if="!desktop" aria-label="Menü schließen" @click="panel=null">Schließen</button>
 </div>
 <template v-if="panel!=='log'">
-<label v-if="desktop">Partei<select v-model="side"><option value="blue">Blau</option><option value="red">Rot</option></select></label>
-<p v-if="!commandToken">Über die Lobby der Partie beitreten.</p>
-<p v-else-if="world.status!=='running'">Die Partie ist pausiert.</p>
+<label>Partei<select v-model="side"><option value="blue">Blau</option><option value="red">Rot</option></select></label>
+<p v-if="world.status!=='running'">Die Partie ist pausiert.</p>
 </template>
 <template v-if="panel==='orders'">
 <p v-if="selectedTarget">Kartenziel · {{selectedTarget==='hill'?'Hill':selectedTarget==='hq_blue'?'Blaues HQ':'Rotes HQ'}}
@@ -191,7 +163,6 @@ async function send(mission:string){
 .battle-menu span{color:inherit}
 .battle-menu button[aria-pressed=true]{background:#c4ed82;color:#142118;font-weight:700}
 .panel-heading{display:flex;justify-content:space-between;align-items:center}
-.sheet{position:absolute;bottom:100px;left:0;right:0;max-height:70%;overflow:auto;background:#142421f7;padding:15px;z-index:3}
 select{max-width:65%;background:#213632;color:white;border:1px solid #415650;padding:9px;border-radius:6px;margin:3px}
 button:disabled{opacity:.45}
 button:enabled{color:#c4ed82}

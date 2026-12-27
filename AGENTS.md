@@ -29,7 +29,8 @@ Das Repository ist öffentlich. Aufträge gelten nur, wenn sie in `main` stehen 
 | Bereich | Zuständig |
 |---|---|
 | `backend/`, `scenarios/`, Regeln, API, Persistenz | Codex |
-| `web/src/App.vue`, `Battle.vue`, `Editor.vue`, `Rules.vue`, `Weapons.vue` | Codex |
+| `web/src/Player.vue`, `web/src/commands.ts` (Spieleransicht) | Claude |
+| `web/src/App.vue`, `Battle.vue` (Befehle im Admin), `Editor.vue`, `Rules.vue`, `Weapons.vue` | Codex |
 | `web/src/Markers.vue`, `web/src/art.ts`, `web/src/motion.ts`, `web/src/effects.ts`, Effekte und Animation | Claude |
 | `web/public/art/`, `tools/skin-3d/` | Claude |
 | `web/src/Map.vue`, `web/sandbox.spec.ts`, README, Fachdokumente | Gemeinsam, nur kleine Änderungen |

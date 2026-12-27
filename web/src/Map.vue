@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import Markers from './Markers.vue'
-import {computed,ref,watch} from 'vue'
-const props=defineProps<{scene:any, skin:string, events?:any[], run?:number, flipped:boolean, route?:any, selected:string,points:number[][],drawing:boolean}>()
-const emit=defineEmits(['select','point','target'])
+import {computed,onBeforeUnmount,onMounted,ref,watch} from 'vue'
+const props=defineProps<{scene:any, skin:string, events?:any[], run?:number, flipped:boolean, route?:any, selected:string,points:number[][],drawing:boolean,compact?:boolean,focus?:number[]|null,cover?:number}>()
+const emit=defineEmits(['select','point','target','source','blank'])
 let origin:number[]|undefined
 function press(e:PointerEvent){
  pointers.set(e.pointerId,[e.clientX,e.clientY])
@@ -21,9 +21,23 @@ function release(e:PointerEvent){
 }
 const pack=computed(()=>props.scene.packs[props.scene.pack])
 const scale=ref(1), x=ref(0), y=ref(0)
+const frame=ref<HTMLElement>()
+let before:number[]|null=null
 watch(()=>props.flipped,()=>{x.value=y.value=0})
 const pointers=new Map<number,number[]>()
+// Auf dem Handy füllt die Karte die Höhe. Bis 1,25 bleiben HQs, Quellen und Hill vollständig sichtbar.
+const fit=ref(1)
+function reset(){
+ const box=frame.value,board=box?.querySelector<HTMLElement>('.board')
+ const next=props.compact&&box&&board?.offsetHeight?Math.min(1.25,Math.max(1,box.clientHeight/board.offsetHeight)):1
+ if(scale.value===fit.value||scale.value===1){scale.value=next;x.value=y.value=0}
+ fit.value=next
+}
+let watcher:ResizeObserver|undefined
+onMounted(()=>{watcher=new ResizeObserver(()=>{if(!before)reset()});watcher.observe(frame.value!)})
+onBeforeUnmount(()=>watcher?.disconnect())
 function zoom(f:number){
+ if(!f){scale.value=fit.value;x.value=y.value=0;return}
  scale.value=Math.min(4,Math.max(1,scale.value*f))
  if(scale.value===1)x.value=y.value=0
 }
@@ -69,6 +83,24 @@ function toggleEffects(){
  try{localStorage.setItem('ctm-effects',effects.value?'on':'off')}catch{}
 }
 const lively=computed(()=>figures.value&&effects.value)
+defineExpose({figures,effects,toggleEffects})
+// Rückt das gewählte Ziel in den freien Teil der Karte, solange unten ein Blatt offen ist.
+const glide=ref(false)
+let settle=0
+watch(()=>[props.focus?.[0],props.focus?.[1],props.cover],()=>{
+ const point=props.focus,box=frame.value
+ if(!point&&!before)return
+ glide.value=true
+ clearTimeout(settle)
+ settle=window.setTimeout(()=>{glide.value=false},280)
+ if(!point){[x.value,y.value]=before!;before=null;return}
+ if(!box)return
+ before??=[x.value,y.value]
+ const size=box.querySelector<HTMLElement>('.board')!.offsetHeight/800*scale.value,sign=props.flipped?-1:1
+ y.value=-(props.cover??0)/2-(point[1]-400)*size*sign
+ if(scale.value>1)x.value=-(point[0]-300)*size*sign
+})
+onBeforeUnmount(()=>clearTimeout(settle))
 watch(()=>props.scene.objects,(objects:any)=>{
  const now=performance.now(),gap=now-stamp
  stamp=now
@@ -94,26 +126,26 @@ const markers=computed(()=>[
 ])
 </script>
 <template>
-<div class="field" :data-skin="skin" @wheel.prevent="zoom($event.deltaY<0?1.2:1/1.2)"
+<div ref="frame" class="field" :data-skin="skin" @wheel.prevent="zoom($event.deltaY<0?1.2:1/1.2)"
  @pointerdown="press"
  @pointermove="move" @pointerup="release" @pointercancel="pointers.delete($event.pointerId)" @pointerleave="pointers.delete($event.pointerId)">
-<div class="board" :data-facing="flipped?'red':'blue'" :style="{transform:'translate('+x+'px,'+y+'px) scale('+scale+') rotate('+(flipped?180:0)+'deg)'}">
+<div class="board" :class="{glide}" :data-facing="flipped?'red':'blue'" :style="{transform:'translate('+x+'px,'+y+'px) scale('+scale+') rotate('+(flipped?180:0)+'deg)'}">
 <svg viewBox="0 0 600 800">
 <defs>
  <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" stroke="#90bca622" fill="none"/></pattern>
  <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="#adc2ad55"/></pattern>
  <radialGradient id="land"><stop :stop-color="contrast?'#303254':'#31493f'"/><stop offset="1" :stop-color="contrast?'#111226':'#182c29'"/></radialGradient>
 </defs>
-<rect width="600" height="800" fill="url(#land)"/>
+<rect width="600" height="800" fill="url(#land)" @click="!drawing&&emit('blank')"/>
 <g v-for="(c,i) in [[-40,170],[640,630],[35,780],[565,20],[300,400]]" :key="i" :transform="'translate('+c+') rotate('+i*57+')'">
  <path v-for="j in 14" :key="j" d="M-145 0C-145-100 -15-88 45-110S210-15 145 50S15 92-77 82S-145 32-145 0Z" :transform="'scale('+(j*.13)+')'" fill="none" stroke="#a9c49b20" vector-effect="non-scaling-stroke"/>
 </g>
-<rect width="600" height="800" fill="url(#grid)"/>
+<rect width="600" height="800" fill="url(#grid)" pointer-events="none"/>
 <g v-for="(a,i) in scene.terrain" :key="i" :transform="'translate('+a.x+','+a.y+')'">
  <g v-if="a.kind==='hill'" data-map-target="hill" @click="!drawing&&emit('target','hill')" fill="#dfeca0" text-anchor="middle">
   <circle :r="a.radius" fill="#d2ed7610" stroke="#ccdf90" stroke-dasharray="6 6" stroke-width="2"/>
  </g>
- <g v-else-if="a.kind==='source'" fill="#f3bd64"><circle :r="a.radius" fill="#fac96016" stroke="#f3bd64"/></g>
+ <g v-else-if="a.kind==='source'" :data-source="i" fill="#f3bd64" @click="!drawing&&emit('source',Number(i))"><circle r="38" fill="transparent"/><circle :r="a.radius" fill="#fac96016" stroke="#f3bd64"/></g>
  <circle v-else-if="a.kind==='river'" :r="a.radius" fill="#43809a"/>
  <circle v-else :r="a.radius" fill="#233332" stroke="#81928b"/>
 </g>
@@ -144,9 +176,10 @@ const markers=computed(()=>[
  <rect :x="flipped?18-36*o.hp/pack.types[o.kind].hp:-18" :y="flipped?-foot(o)-4:foot(o)" height="4" :width="36*o.hp/pack.types[o.kind].hp" :fill="o.side==='blue'?blue:red"/>
 </g>
 </svg></div>
-<div class="zoom" @pointerup.stop @pointerdown.stop><button @click="zoom(1.3)">+</button><button @click="zoom(1/1.3)">−</button><button @click="zoom(0)">⌖</button><button v-if="figures" :aria-pressed="effects" :title="effects?'Effekte an':'Effekte aus'" aria-label="Bewegungseffekte" :style="{opacity:effects?1:.45}" @click="toggleEffects">✦</button></div>
+<div class="zoom" @pointerup.stop @pointerdown.stop><button @click="zoom(1.3)">+</button><button @click="zoom(1/1.3)">−</button><button v-if="!compact||scale!==fit||x||y" aria-label="Ganze Karte" @click="zoom(0)">⌖</button><button v-if="figures&&!compact" :aria-pressed="effects" :title="effects?'Effekte an':'Effekte aus'" aria-label="Bewegungseffekte" :style="{opacity:effects?1:.45}" @click="toggleEffects">✦</button></div>
 </div>
 </template>
 <style scoped>
+.glide{transition:transform .25s ease-out}
 .bars{position:absolute;inset:0;pointer-events:none}
 </style>

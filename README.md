@@ -36,10 +36,10 @@ Links liegen **Partie**, **Befehle**, **Snapshots** und **Diagnose**. In der Mit
 
 Vor dem Szenariowechsel bei Bedarf einen Snapshot speichern. Der Wechsel ersetzt den aktuellen Lauf. Spielzeit, Pause, Geschwindigkeit, Einzel-Tick, Reset und Snapshots stehen auch im Gefecht zur Verfügung.
 
-- **Skriptgefecht** wählen und **Start** drücken. Beide Seiten schicken beim ersten Tick jeweils zwei Infanterieeinheiten zum Hill und zwei Panzer gegen das gegnerische HQ. Das Kampfprotokoll zeigt die letzten 24 Angriffe inklusive Fehlschüssen. Auf dem Handy öffnet **Kampflog** das Protokoll.
+- **Skriptgefecht** wählen und **Start** drücken. Beide Seiten schicken beim ersten Tick jeweils zwei Infanterieeinheiten zum Hill und zwei Panzer gegen das gegnerische HQ. Das Kampfprotokoll zeigt die letzten 24 Angriffe inklusive Fehlschüssen. Auf dem Handy fasst **Meldungen** das Geschehen zusammen.
 - **Freies Gefecht** wählen und starten. Im Admin kann die Entwicklung beide Seiten bedienen. Partei, Anzahl je Typ, Profil und Route auswählen, dann **Hill halten** oder **HQ angreifen** drücken. Jede Partei startet mit drei Infanterieeinheiten, zwei Panzern und einer Artillerie. Im freien Gefecht wartet die Gegenseite ebenfalls auf Befehle.
-- Für zwei getrennte Browser optional CTM_BLUE_TOKEN und CTM_RED_TOKEN vor dem Serverstart mit unterschiedlichen eigenen Werten setzen. Für den normalen Einstieg auf der Startseite der LAN-Lobby beitreten. Unter **Aufträge** lassen sich Einheiten entsenden. Alle fünf Rollen- und Parteitokens müssen bei Verwendung verschieden sein. Das ist eine lokale Testfunktion, die volle Kartensicht einschließlich der Aufträge beider Seiten zulässt.
-- Unter **Auswahl** anstelle des HQ-Pools einen bestehenden Auftrag auswählen. Mit kleinerer Anzahl teilen, mit voller Anzahl umleiten oder zurückrufen. Ein Rückruf erhält die verbleibenden HP. Das Ändern von Gefechtsbefehlen ist während einer Pause gesperrt.
+- Für zwei getrennte Browser optional CTM_BLUE_TOKEN und CTM_RED_TOKEN vor dem Serverstart mit unterschiedlichen eigenen Werten setzen. Für den normalen Einstieg auf der Startseite der LAN-Lobby beitreten. Die Bedienung steht unter [Spieleransicht](#spieleransicht). Alle fünf Rollen- und Parteitokens müssen bei Verwendung verschieden sein. Das ist eine lokale Testfunktion, die volle Kartensicht einschließlich der Aufträge beider Seiten zulässt.
+- Im Admin unter **Auswahl** anstelle des HQ-Pools einen bestehenden Auftrag auswählen. Mit kleinerer Anzahl teilen, mit voller Anzahl umleiten oder zurückrufen. Ein Rückruf erhält die verbleibenden HP. Das Ändern von Gefechtsbefehlen ist während einer Pause gesperrt.
 
 Die Testkarte verwendet dieselben HQs und Felsen wie die Sandbox. Die direkte Route nutzt bei Hindernissen A* auf einem internen Raster. West und Ost setzen je einen festen Wegpunkt. Eigene mobile Einheiten können sich ohne Umweg und Tempoverlust passieren, auch in Engstellen und am HQ-Ausgang. Dabei können sich die Symbole überlagern. Gegner, Felsen und feste HQs bleiben Hindernisse. Der Hill zeigt die jeweils allein anwesende Partei und ihre ununterbrochene Präsenzzeit. Bei mehreren Parteien ist er umkämpft.
 
@@ -48,6 +48,17 @@ Die Testwerte für Startpool, Bewegungsraten, Schussintervalle, Trefferwahrschei
 Im freien Gefecht öffnet ein Tipp auf den Hill oder ein HQ das Auftragsformular mit vorausgewähltem Ziel. Mit **Ziel lösen** stehen wieder alle Aufträge zur Wahl.
 
 Im Admin startet **Flussgefecht** eine Karte mit einem begehbaren Übergang. Direkte Waffen können über den Fluss schießen. **Routen prüfen** zeigt für die ausgewählte Einheit den zum angegebenen Tick berechneten nächsten Abschnitt und gegebenenfalls den Blockadegrund. Die Vorschau nennt auch Schussziel, Matrixschaden und Abstand oder den Grund für einen ausbleibenden Schuss. Für einen aktuellen Stand die Abfrage wiederholen.
+
+### Spieleransicht
+
+| Bereich | Inhalt |
+|---|---|
+| Karte | Hill oder gegnerisches HQ antippen, Einheiten mit − und + wählen, entsenden. Rohstoffquelle antippen, um einen Sammler zu schicken. Eigene Einheit antippen, um ihren Trupp zurückzurufen, umzuleiten oder zu begleiten |
+| Truppen | Laufende Aufträge mit Zustand, **Zurück** je Trupp, Bestand im HQ und **Befehl an alle** |
+| Basis | Bauen mit einem Tipp, Warteschlange und Rohstoffquellen. Nur im Wirtschaftsgefecht |
+| Meldungen | Verluste, Hill, Angriffe auf HQs und fertige Einheiten seit dem Öffnen der Partie |
+
+Oben stehen immer Name, Hill und Rohstoff. Ein Tipp auf den Namen öffnet Lobby, Platzfreigabe und Bewegungseffekte. Unter **Verhalten und Weg** heißen die Profile Halten (Defensiv), Jagen (Aggressiv), Durchbrechen (Missionsorientiert) und Meiden (Ausweichend). Links und rechts herum gelten aus Sicht des Spielers. Eine **Eigene Strecke** ab zwei Punkten lässt sich als Patrouille ständig ablaufen. Der Admin verwendet weiterhin die ausführliche Befehlsansicht, auf die sich die folgenden Abschnitte beziehen.
 
 ### Pakete, Patrouillen und globale Befehle
 
@@ -88,7 +99,7 @@ Im aktuellen Teststand geht die Fracht eines zerstörten Sammlers verloren. Wrac
 
 ### Kartenblick pro Partei
 
-Auf der Spielerkarte unter **Ansicht** Blau oder Rot wählen. Das eigene HQ liegt unten, das gegnerische oben. Die Startseite zeigt die LAN-Lobby. Beim Beitritt öffnet der Browser `/game/<id>` und richtet die Karte nach der zugewiesenen Partei aus. Für eine reine Vorschau der roten Karte `/spectate?side=red` öffnen. Die Adminansicht behält ihre feste Ausrichtung.
+Zuschauer drehen die Karte über das Menü oben links. Das eigene HQ liegt unten, das gegnerische oben. Die Startseite zeigt die LAN-Lobby. Beim Beitritt öffnet der Browser `/game/<id>` und richtet die Karte nach der zugewiesenen Partei aus. Für eine reine Vorschau der roten Karte `/spectate?side=red` öffnen. Die Adminansicht behält ihre feste Ausrichtung.
 
 ### Skinset live wechseln
 

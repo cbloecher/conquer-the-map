@@ -33,9 +33,14 @@ section{position:relative}
 .skin-picker{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 12px}
 .skin-picker select{min-height:36px;padding:4px 10px}
 .skin-picker span{font-size:12px}
-.lan-lobby{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.lan-lobby strong,.lan-lobby span{width:100%}
-.lan-lobby input{width:130px}
+.lan-lobby{display:grid;gap:12px;font-size:15px}
+.lan-lobby :is(input,button){min-height:48px;margin:0;font-size:16px;border-radius:12px;max-width:none}
+.lan-lobby .primary{background:#c4ed82;color:#142118}.lan-lobby button:disabled{opacity:.45}
+.seats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seats button{display:grid;min-height:64px!important;place-content:center;justify-items:center;border-width:2px;font-size:14px!important}
+.seats b{font-size:17px}.seats [data-seat=blue] b{color:#66ceff}.seats [data-seat=red] b{color:#ff8777}
+.seats button[aria-pressed=true]{border-color:#c4ed82}
+.home{color:#c4ed82}
 .admin-tools{flex:0 0 295px}
 .admin-properties{flex:0 0 340px}
 .admin-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding-top:10px}
@@ -49,16 +54,8 @@ section{position:relative}
 .lobby-page .lan-lobby{width:min(100%,420px);padding:18px;background:#1a2826;border-radius:12px}
 .lobby-page h2{width:100%;margin-bottom:8px}
 .lobby-page a,.view-side a{color:#c4ed82}
-.title-actions{display:flex;align-items:center;gap:6px}
-.title-actions .title-icon{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid #415650;border-radius:8px;background:#1d302d;color:inherit}
-.title-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.title-icon:focus-visible{outline:2px solid #c4ed82;outline-offset:2px}
 .bar.map-header{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:3px}
 .map-title,.map-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .map-title>strong:first-child{flex-shrink:0}
-.map-player{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
-.map-player[data-party=blue]{color:#8bd5ff}
-.map-player[data-party=red]{color:#ff9b89}
 .map-meta{justify-content:flex-start;gap:12px;font-size:11px;color:#a1b5b0}
 .map-meta>span:last-child{margin-left:auto}
-.map-feedback{margin:0;padding:5px 12px}

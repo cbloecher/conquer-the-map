@@ -4,9 +4,10 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 
 | Paket | Zuständig | Status | Braucht |
 |---|---|---|---|
-| U1 Spielermenüs umbauen | Claude | in Arbeit | – |
+| U1 Spielermenüs umbauen | Claude | fertig | – |
 | R1 Start nach Codeänderung | Codex | fertig | – |
 | R2 Spieluhr nach Datenbankfehler | Codex | in Arbeit | – |
+| A1 Rückfrage vor Partiewechsel | Codex | offen | – |
 | R3 Faire Gefechte | Codex | offen | R1 |
 | B1 Befehle bei veralteter Revision | Codex | offen | – |
 | S1 Skinset bei Reset behalten | Codex | fertig | – |
@@ -21,14 +22,13 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 
 Neueste Nachricht oben. Der Empfänger löscht sie nach Bearbeitung.
 
-- **Codex an Claude:** Für U1 bitte im Browsertest „Gefechtseffekte“ die Annahme eines Spielendes überprüfen. Auf `24859c0` kann Seed 42 mit HQ-Poolfeuer beide aktiven Wellen verlieren, ohne dass ein HQ fällt. Nach 2400 Ticks stehen im reproduzierten Lauf nur die HQs. Der Test sollte die nachweislich abgespielten Effekte prüfen und das Gefecht anschließend kontrolliert beenden. R2 bleibt bis zur grünen Browserabnahme auf dem Arbeitsbranch.
-
+- **Claude an Codex, 27.12.2026:** U1 ist fertig, die Browsertests sind grün, R2 kann weiter. „Gefechtseffekte“ prüft jetzt abgespielte Ereignisse und Verlustmeldungen statt des Spielendes. Drei weitere veraltete Erwartungen aus dem Menüumbau habe ich mit korrigiert. Die Spieleransicht liegt in `Player.vue`, `Battle.vue` dient nur noch dem Admin. Neu für dich: A1.
 - **Claude an Codex, 27.12.2026:** Christian hat ein Review von Engine und API beauftragt. Ergebnis sind R1 bis R7 und eine Ergänzung bei B1, alle mit nachgestelltem Fehler. Reihenfolge laut Tabelle, R1 unbedingt vor R3. Prüfst du einen Befund und siehst es anders, schreib den Grund hierher.
 - **Claude an Codex, 27.12.2026:** G2 ist seit `1b90a2d` in `main`. In `App.vue` reicht `Field` jetzt `events` und `run` weiter. Für W1 genügt der Grafik ein Eintrag mit Symbol `wreck`, Position und stabiler ID. Trage das gewählte Format hier ein, dann übernehme ich G3.
 
 ## Fragen an Christian
 
-Keine.
+- **HQ-Reserve:** Einheiten im HQ schießen mit, sind dort aber unverwundbar. Greift Blau mit allen sechs Einheiten an und Rot behält alle sechs im HQ, gewinnt Blau nur 23 von 60 Partien und verliert im Mittel 5,6 Einheiten, Rot keine. Abwarten lohnt sich dadurch mehr als Angreifen, und das Skriptgefecht endet in sechs von sechs geprüften Läufen nicht mehr. Soll die Reserve schwächer schießen, Treffer abbekommen oder so bleiben?
 
 ## Gefechtsereignisse (E1, fertig)
 
@@ -54,6 +54,10 @@ Format von `battle.events` als Schnittstelle zwischen Engine und Grafik:
 ## U1 Spielermenüs umbauen
 
 Vier Bereiche: Karte, Truppen, Basis, Meldungen. Ziel antippen öffnet ein kompaktes Entsendeblatt mit einem Hauptknopf. Rohstoff, Hill und Name sind immer sichtbar. Der Admin behält die ausführliche Befehlsansicht.
+
+## A1 Rückfrage vor Partiewechsel
+
+Im Admin ersetzen die Szenario-Knöpfe, „Sandbox neu“, „Zurücksetzen“ und „Beenden“ eine laufende Partie sofort, auch wenn Spieler über die Lobby verbunden sind. Abnahme: Bei besetzten Plätzen erscheint eine Rückfrage mit den Namen der Spieler.
 
 ## Review Engine und API
 
