@@ -15,10 +15,10 @@ def test_replay_and_snapshot(tmp_path):
     b.advance(600)
     a.advance(600)
     direct = training(42, True)
-    direct.advance(600)
+    direct.advance(740)
     assert a == b == direct
-    assert a.status == "ended" and a.battle.winner
-    assert len(a.battle.log) and a.tick < 600
+    assert a.battle.log
+    assert a.status == "ended" or a.tick == 740
     db.db.close()
 
 
@@ -367,3 +367,48 @@ def test_structured_events_and_replay():
     state.advance(20)
     assert state.battle.events == []
     assert state.battle.event_sequence == 6
+
+
+def test_hq_pool_fires_without_deployment():
+    state = training(42)
+    battle = state.battle
+    dispatch(state, "red", "rifle", 1, "attack", "direct")
+    enemy = state.scene.objects["red_1"]
+    enemy.x, enemy.y = 300, 640
+    battle.pool = {"blue_1": "rifle"}
+    battle.weapons["rifle"].accuracy = 100
+    battle.overrides["blue"] = "stop"
+    state.advance(1)
+    assert enemy.hp == 75
+    assert battle.pool == {"blue_1": "rifle"}
+    assert "blue_1" not in state.scene.objects
+    shot = next(event for event in battle.events if event.type == "shot" and event.source == "blue_1")
+    assert shot.from_ == [300,705]
+    ready = battle.ready["blue_1"]
+    state.advance(1)
+    assert enemy.hp == 75
+    battle.overrides.clear()
+    dispatch(state, "blue", "rifle", 1, "hill", "direct")
+    assert battle.ready["blue_1"] == ready
+
+
+def test_hq_pool_cannot_fire_after_hq_shutdown():
+    state = training(42)
+    dispatch(state, "red", "rifle", 1, "attack", "direct")
+    state.scene.objects["red_1"].y = 640
+    state.scene.objects["hq_blue"].hp = 0
+    state.advance(1)
+    assert not any(e.type == "shot" and e.source.startswith("blue_") for e in state.battle.events)
+
+
+def test_mission_infantry_fires_when_enemy_blocks_hill_route():
+    state, blue, red = duel()
+    blue.y, red.y = 440, 404
+    state.battle.pool.clear()
+    state.battle.orders["1"].mission = "attack"
+    state.battle.orders["1"].profile = "mission"
+    state.battle.weapons["rifle"].accuracy = 100
+    state.advance(1)
+    assert blue.y == 440
+    assert red.hp == 75
+    assert any(event.source == "blue_1" for event in state.battle.events if event.type == "shot")

@@ -1,9 +1,13 @@
 """One sandbox writer. Automatic checkpoints and manual saves share the journal."""
+import json
+import logging
 import os
 from pathlib import Path
 import sqlite3
 
 from engine.world import Rules, Scenario, State
+
+logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -24,6 +28,7 @@ def training(seed, scripted=False, river=False, economy=False):
     state = State.create(scene, seed)
     state.battle = Battle.model_validate_json((ROOT / "scenarios/p1.json").read_text())
     state.battle.scripted = scripted
+    state.battle.hq_pool_fire = True
     if economy:
         from engine.battle import Weapon
         from engine.economy import Economy, Recipe
@@ -59,11 +64,36 @@ class Store:
                 raise RuntimeError("Sandbox bereits aktiv")
         else:
             self.db = sqlite3.connect(url, check_same_thread=False, isolation_level=None)
-        for migration in ("001.sql", "002.sql"):
+        for migration in ("001.sql", "002.sql", "003.sql"):
             sql = Path(__file__).with_name(migration).read_text()
             if self.pg:
                 sql = sql.replace("INTEGER PRIMARY KEY", "BIGSERIAL PRIMARY KEY")
             self.db.execute(sql)
+
+    def lobby(self):
+        row = self.query("SELECT payload FROM lan_lobby WHERE id=1").fetchone()
+        return json.loads(row[0]) if row else None
+
+    def save_lobby(self, lobby):
+        self.query("""INSERT INTO lan_lobby (id, payload) VALUES (1, ?)
+                   ON CONFLICT (id) DO UPDATE SET payload=excluded.payload""", json.dumps(lobby))
+
+    def start_lobby_game(self, previous, state, lobby):
+        if self.pg:
+            with self.db.transaction():
+                self.save(previous, "snapshot", "system")
+                self.save(state, "lobby start")
+                self.save_lobby(lobby)
+            return
+        self.db.execute("BEGIN")
+        try:
+            self.save(previous, "snapshot", "system")
+            self.save(state, "lobby start")
+            self.save_lobby(lobby)
+        except Exception:
+            self.db.rollback()
+            raise
+        self.db.commit()
 
     def draft(self, name, rules, author):
         return self.query("""INSERT INTO rule_versions(name, payload, author)
@@ -111,7 +141,14 @@ class Store:
             raise RuntimeError("Snapshot beschädigt")
         if snapshot is None:
             tick, checksum = self.query("SELECT tick, checksum FROM journal ORDER BY id DESC LIMIT 1").fetchone()
-            state.advance(tick - state.tick)
-            if state.digest() != checksum:
-                raise RuntimeError("Wiederherstellung fehlgeschlagen")
+            replay = state.model_copy(deep=True)
+            replay.advance(tick - state.tick)
+            if replay.digest() == checksum:
+                return replay
+            # Keep the verified checkpoint and start a new journal tail.
+            state.status = "paused"
+            lost_ticks = tick - state.tick
+            message = f"Wiederherstellung bei Tick {state.tick} · {lost_ticks} Ticks verworfen"
+            self.save(state, message, "recovery")
+            logger.warning("%s (Nachspielen stimmt nicht mit dem Journal überein)", message)
         return state

@@ -94,6 +94,7 @@ class Battle(Record):
     control_ticks: int = 0
     winner: str = ""
     scripted: bool = False
+    hq_pool_fire: bool = False
     overrides: dict[Side, Global] = {}
 
 
@@ -375,18 +376,30 @@ def advance(state, diagnostics=None):
                 if any(blocks(unit.side,other) and distance((x,y),position(other)) < weapon.radius + unit_radius(b,other.kind) + 2
                        for other in objects.values()):
                     continue
-                candidates.append((distance((x,y),via),x,y))
+                remaining = distance((x, y), via)
+                if profile == "mission" and enemy and not returning and remaining >= distance(start, via):
+                    continue
+                candidates.append((remaining,x,y))
             if candidates:
                 _,unit.x,unit.y = min(candidates)
                 moving.add(key)
             else:
                 b.blocked.append(key)
                 if diagnostics is not None:
-                    diagnostics[key]["reason"] = "Kein freier Bewegungsschritt"
+                    diagnostics[key]["reason"] = ("Weg blockiert · hält zum Feuern an"
+                                                  if profile == "mission" and enemy and not returning
+                                                  else "Kein freier Bewegungsschritt")
 
     b.events = [event for event in b.events if event.tick > state.tick - 20]
     damage = Counter()
-    for key, unit in sorted(objects.items()):
+    attackers = dict(objects)
+    if b.hq_pool_fire:
+        for key, kind in b.pool.items():
+            side = key.split("_", 1)[0]
+            hq = objects.get("hq_" + side)
+            if hq and hq.hp > 0 and kind in b.weapons:
+                attackers[key] = hq.model_copy(update={"kind": kind})
+    for key, unit in sorted(attackers.items()):
         w = b.weapons.get(unit.kind)
         if not w:
             continue

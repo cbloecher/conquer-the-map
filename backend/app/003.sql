@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS lan_lobby (
+    id INTEGER PRIMARY KEY,
+    payload TEXT NOT NULL
+)

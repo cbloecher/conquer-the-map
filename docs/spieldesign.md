@@ -32,7 +32,7 @@ Jeder Spieler besitzt genau ein festes HQ. Anders als gewöhnliche Gebäude wird
 
 Zustandswechsel:
 1. HQ aktiv: Produktion, Pool, zentrale Ressourcen, Versorgung, Entsendung verfügbar.
-2. HQ bedroht: automatische Notfallverteidigung; Pool-Kampfeinheiten werden mobilisiert, bei Bedarf auch unvollständig versorgte. Bei HQ-Ausfall gilt der alte Pool als verloren (die Verteidiger wurden aufgerieben); keine versteckte Reserve überlebt im HQ.
+2. HQ bedroht. Kampffähige Pool-Einheiten feuern automatisch von der HQ-Position, solange das HQ aktiv ist. Reichweite, Schusslinie und Nachladezeit gelten pro Einheit. Die Einheiten bleiben im Pool. Bei HQ-Ausfall gilt der alte Pool als verloren (die Verteidiger wurden aufgerieben); keine versteckte Reserve überlebt im HQ.
 3. HQ ausgeschaltet: zentraler Rohstoffbestand bleibt erhalten und ist gesperrt; Produktion, Reparatur, Versorgung und normale Entsendung stoppen. Bisherige Aufträge einschließlich Produktions-/Entsendungsplanung werden aufgehoben. Verbliebene mobile Einheiten erhalten den Rückeroberungsauftrag Return to Base; unterstützende Einheiten tragen nicht zur formalen Gebietskontrolle bei.
 4. Rückerobert: HQ wird mit konfigurierbarem HP-Zustand reaktiviert, der erhaltene zentrale Rohstoffbestand wieder verfügbar. Überlebende Befreier gehen in den Pool; ursprüngliche Aufträge NICHT automatisch fortsetzen. Spieler müssen Produktion und Entsendung neu beauftragen.
 5. Standardniederlage: HQ ausgeschaltet UND keine eigenen mobilen Einheiten mehr vorhanden, nicht allein keine Kampfeinheiten. Ausgeschiedene Spieler können beobachten, nicht mehr handeln oder abstimmen. Letzter verbleibender Spieler gewinnt, soweit keine andere aktive Siegbedingung zuerst greift.

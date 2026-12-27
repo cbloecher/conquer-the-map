@@ -230,3 +230,65 @@ def test_admin_can_switch_skin_while_running(client):
     with client.websocket_connect("/api/live") as ws:
         assert ws.receive_json()["skin"] == "contrast"
     assert app.state.store.load().skin == "contrast"
+
+
+def test_skin_selection_survives_training_and_reset(client):
+    client.headers["authorization"] = "Bearer test"
+    for revision, action, options in [
+        (1, "skin", {"skin": "modern-military-3d"}),
+        (2, "training", {}),
+        (3, "reset", {}),
+        (4, "new", {}),
+    ]:
+        result = client.post("/api/admin", json=dict(action=action, revision=revision, **options))
+        assert result.is_success
+        assert result.json()["skin"] == "modern-military-3d"
+
+
+def test_two_players_can_join_and_issue_orders(client, monkeypatch):
+    monkeypatch.setenv("CTM_BLUE_TOKEN", "blue-test")
+    monkeypatch.setenv("CTM_RED_TOKEN", "red-test")
+    admin = {"Authorization": "Bearer test"}
+    blue = {"Authorization": "Bearer blue-test"}
+    red = {"Authorization": "Bearer red-test"}
+    assert client.get("/api/party", headers=blue).json() == {"side": "blue"}
+    assert client.get("/api/party", headers=red).json() == {"side": "red"}
+    assert client.get("/api/party", headers=admin).status_code == 403
+    assert client.post("/api/admin", headers=admin,
+                       json={"action": "training", "revision": 1}).is_success
+    assert client.post("/api/admin", headers=admin,
+                       json={"action": "start", "revision": 2}).is_success
+    command = {"mission": "hill", "package": {"rifle": 1}, "revision": 3, "generation": 2}
+    assert client.post("/api/orders", headers=blue, json={**command, "side": "red"}).status_code == 403
+    first = client.post("/api/orders", headers=blue, json={**command, "side": "blue"})
+    assert first.json() == {"revision": 4}
+    conflict = client.post("/api/orders", headers=red, json={**command, "side": "red"})
+    assert conflict.status_code == 409
+    assert conflict.json()["detail"] == {"revision": 4, "generation": 2}
+    replied = client.post("/api/orders", headers=red,
+                          json={**command, "side": "red", "revision": 4})
+    assert replied.json() == {"revision": 5}
+    assert client.post("/api/orders", headers=blue,
+                       json={**command, "side": "blue", "revision": 5, "generation": 0}).status_code == 409
+    with client.websocket_connect("/api/live") as ws:
+        state = ws.receive_json()
+        assert {o["side"] for o in state["battle"]["orders"].values()} == {"blue", "red"}
+
+
+def test_lobby_lists_places_and_issues_tokens(client):
+    assert client.get("/api/lobby").json() == {"game": None, "game_id": None, "seats": {}}
+    blue = client.post("/api/lobby/join", json={"name":"Ada","side":"blue","start":True})
+    assert blue.status_code == 201
+    assert client.get("/api/lobby").json() == {"game":"running","game_id":2,"seats":{"blue":"Ada"}}
+    assert client.post("/api/lobby/join", json={"name":"Other","side":"blue"}).status_code == 409
+    red = client.post("/api/lobby/join", json={"name":"Ben","side":"red"})
+    assert red.status_code == 201
+    assert "token" not in client.get("/api/lobby").text
+    token = {"Authorization":"Bearer "+red.json()["token"]}
+    assert client.get("/api/party", headers=token).json() == {"side":"red","name":"Ben"}
+    assert client.post("/api/orders", headers=token, json={
+        "side":"red","revision":2,"generation":2,"mission":"hill","package":{"rifle":1}
+    }).is_success
+    assert client.post("/api/lobby/leave", headers=token).is_success
+    assert client.get("/api/party", headers=token).status_code == 403
+    assert client.get("/api/lobby").json()["seats"] == {"blue":"Ada"}

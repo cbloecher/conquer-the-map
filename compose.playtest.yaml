@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ctm
+      POSTGRES_DB: ctm
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ctm", "-d", "ctm"]
+      interval: 3s
+      retries: 20
+    networks: [database]
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://ctm:${DB_PASSWORD}@db/ctm
+      CTM_ADMIN_TOKEN: ${CTM_ADMIN_TOKEN:?Set CTM_ADMIN_TOKEN}
+      CTM_BLUE_TOKEN: ${CTM_BLUE_TOKEN:?Set CTM_BLUE_TOKEN}
+      CTM_RED_TOKEN: ${CTM_RED_TOKEN:?Set CTM_RED_TOKEN}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 3s
+      retries: 20
+    networks: [database, proxy]
+
+  web:
+    build:
+      context: web
+      dockerfile: Dockerfile.playtest
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:8080:80/tcp"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [proxy]
+
+networks:
+  database:
+    internal: true
+  proxy:
+
+volumes:
+  data:

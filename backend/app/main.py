@@ -1,4 +1,5 @@
 import asyncio
+from hashlib import sha256
 from contextlib import asynccontextmanager, suppress
 import os
 import secrets
@@ -38,6 +39,11 @@ async def clock(app):
 async def lifespan(app):
     app.state.store = Store()
     app.state.world = app.state.store.load()
+    # Recover old journals under their original rules before enabling HQ fire.
+    battle = app.state.world.battle
+    if battle and not battle.hq_pool_fire:
+        battle.hq_pool_fire = True
+        app.state.store.save(app.state.world, "enable hq pool fire")
     app.state.task = asyncio.create_task(clock(app))
     try:
         yield
@@ -51,12 +57,20 @@ async def lifespan(app):
 app = FastAPI(lifespan=lifespan)
 
 
-def identity(authorization: str = Header("")):
+def token_digest(token):
+    return sha256(token.encode()).hexdigest()
+
+
+async def identity(authorization: str = Header("")):
     roles = {"reader": "CTM_READER_TOKEN", "editor": "CTM_EDITOR_TOKEN",
              "developer": "CTM_ADMIN_TOKEN", "blue": "CTM_BLUE_TOKEN", "red": "CTM_RED_TOKEN"}
     matches = [role for role, key in roles.items()
                if (token := os.getenv(key)) and
                secrets.compare_digest(authorization.encode(), f"Bearer {token}".encode())]
+    if authorization.startswith("Bearer ") and (lobby := current_lobby()):
+        digest = token_digest(authorization[7:])
+        matches.extend(side for side, seat in lobby["seats"].items()
+                       if secrets.compare_digest(seat["token_digest"], digest))
     if len(matches) != 1:
         raise HTTPException(403, "Eindeutiger Adminzugang erforderlich")
     return matches[0]
@@ -149,6 +163,7 @@ async def command(cmd: Command, role=Depends(developer)):
     if cmd.revision != state.revision:
         raise HTTPException(409, "Stand veraltet")
     action = cmd.action
+    previous_skin = state.skin
     if state.battle and action in ("edit", "activate"):
         raise HTTPException(409, "Szenario im Gefecht gesperrt")
     if state.status == "ended" and action not in ("training", "new", "reset", "restore", "snapshot", "skin"):
@@ -190,6 +205,8 @@ async def command(cmd: Command, role=Depends(developer)):
             case "restore":
                 state = store.load(cmd.snapshot)
                 state.status = "paused"
+                if state.battle:
+                    state.battle.hq_pool_fire = True
             case "activate":
                 if state.status != "paused" or cmd.version is None:
                     raise HTTPException(409, "Version auswählen und zuerst pausieren")
@@ -206,6 +223,8 @@ async def command(cmd: Command, role=Depends(developer)):
                 state.scene = cmd.scene
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    if action in ("training", "new", "reset"):
+        state.skin = previous_skin
     state.revision = cmd.revision + 1
     if state.battle and action in ("training", "reset", "restore"):
         state.battle.event_generation = state.revision
@@ -215,9 +234,90 @@ async def command(cmd: Command, role=Depends(developer)):
     return state.model_dump(exclude={"initial", "rng"})
 
 
+class LobbyJoin(Model):
+    name: Name
+    side: Side
+    start: bool = False
+
+
+def active_game(state):
+    return state.battle is not None and not state.battle.scripted and state.status != "ended"
+
+
+def current_lobby():
+    state = app.state.world
+    lobby = app.state.store.lobby()
+    if active_game(state) and lobby and lobby.get("generation") == state.battle.event_generation:
+        return lobby
+    return None
+
+
+@app.get("/api/lobby")
+async def public_lobby():
+    state = app.state.world
+    lobby = current_lobby()
+    return {
+        "game": state.status if active_game(state) else None,
+        "game_id": state.battle.event_generation if active_game(state) else None,
+        "seats": {side: seat["name"] for side, seat in (lobby["seats"].items() if lobby else [])},
+    }
+
+
+@app.post("/api/lobby/join", status_code=201)
+async def claim_seat(cmd: LobbyJoin):
+    store = app.state.store
+    old = app.state.world
+    active = active_game(old)
+    if cmd.start == active:
+        raise HTTPException(409, "Spielübersicht aktualisieren")
+    state = old
+    if cmd.start:
+        state = training(old.seed, economy=True)
+        state.skin = old.skin
+        state.status = "running"
+        state.revision = old.revision + 1
+        state.battle.event_generation = state.revision
+    lobby = current_lobby() or {"generation": state.battle.event_generation, "seats": {}}
+    if cmd.side in lobby["seats"]:
+        raise HTTPException(409, "Dieser Platz ist bereits vergeben")
+    token = secrets.token_urlsafe(32)
+    lobby["seats"][cmd.side] = {"name": cmd.name, "token_digest": token_digest(token)}
+    if cmd.start:
+        store.start_lobby_game(old, state, lobby)
+        app.state.world = state
+    else:
+        store.save_lobby(lobby)
+    return {"side": cmd.side, "name": cmd.name, "token": token, "game_id": state.battle.event_generation}
+
+
+@app.post("/api/lobby/leave")
+async def release_seat(authorization: str = Header("")):
+    lobby = current_lobby()
+    if lobby and authorization.startswith("Bearer "):
+        digest = token_digest(authorization[7:])
+        for side, seat in list(lobby["seats"].items()):
+            if secrets.compare_digest(seat["token_digest"], digest):
+                del lobby["seats"][side]
+                app.state.store.save_lobby(lobby)
+                break
+    return {"ok": True}
+
+
+@app.get("/api/party")
+async def player_party(role=Depends(identity)):
+    if role not in ("blue", "red"):
+        raise HTTPException(403, "Partei-Token erforderlich")
+    lobby = current_lobby()
+    seat = lobby["seats"].get(role) if lobby else None
+    if seat:
+        return {"side": role, "name": seat["name"]}
+    return {"side": role}
+
+
 class BattleCommand(Model):
     side: Side
     revision: int
+    generation: int | None = None
 
 
 class Deployment(BattleCommand):
@@ -248,8 +348,10 @@ def apply_command(cmd, role):
     state = app.state.world.model_copy(deep=True)
     if not state.battle or state.status != "running" or state.battle.scripted:
         raise HTTPException(409, "Manuelles Gefecht starten")
+    if cmd.generation is not None and cmd.generation != state.battle.event_generation:
+        raise HTTPException(409, "Das Gefecht wurde gewechselt")
     if cmd.revision != state.revision:
-        raise HTTPException(409, "Stand veraltet. Erneut senden.")
+        raise HTTPException(409, {"revision": state.revision, "generation": state.battle.event_generation})
     try:
         if isinstance(cmd, ProductionCommand):
             action = "produce"

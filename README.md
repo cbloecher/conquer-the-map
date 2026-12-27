@@ -28,13 +28,17 @@ npm run dev -- --host 127.0.0.1
 - **Szenario** im pausierten Zustand bearbeiten. Im Bereich **Typen** die Vorlage rifle wählen, guard als neue ID eingeben, kopieren und ein Symbol wählen. Dann unter **Objekte** scout_blue den Typ guard zuweisen und übernehmen. **Regelversionen** steuert Schrittweite und Tickintervall der beiden Patrouillen. Der Wechsel zwischen Formular und JSON lädt den Serverstand neu. Bereits referenzierte Typen lassen sich nicht ersatzlos entfernen. Aktuell müssen je Seite ein HQ und insgesamt ein Hill bestehen bleiben.
 - Ein Serverprozess verwaltet eine gemeinsame Entwicklungspartie. SQLite speichert lokal in backend/sandbox.sqlite. Die Journal-Tabelle wird beim Start angelegt. Alle 300 Ticks und bei Adminaktionen entsteht ein vollständiger Zustand. Dazwischen werden Tick und Prüfsumme protokolliert. Das Journal wächst ohne automatische Bereinigung.
 
+### Admin-Oberfläche
+
+Links liegen **Partie**, **Befehle**, **Snapshots** und **Diagnose**. In der Mitte bleiben die Karte und der Skinwechsel. Rechts stehen die Eigenschaften des ausgewählten Objekts sowie die Werkzeuge für Szenario, Regelversionen und Gefechtswerte.
+
 ### Phase 1 ausprobieren
 
 Vor dem Szenariowechsel bei Bedarf einen Snapshot speichern. Der Wechsel ersetzt den aktuellen Lauf. Spielzeit, Pause, Geschwindigkeit, Einzel-Tick, Reset und Snapshots stehen auch im Gefecht zur Verfügung.
 
-- **Skriptgefecht** wählen und **Start** drücken. Beide Seiten schicken beim ersten Tick jeweils zwei Infanterieeinheiten zum Hill und zwei Panzer gegen das gegnerische HQ. Das Kampfprotokoll zeigt die letzten 24 Angriffe inklusive Fehlschüssen. Auf dem Handy öffnet **Befehle & Log** die Ansicht.
+- **Skriptgefecht** wählen und **Start** drücken. Beide Seiten schicken beim ersten Tick jeweils zwei Infanterieeinheiten zum Hill und zwei Panzer gegen das gegnerische HQ. Das Kampfprotokoll zeigt die letzten 24 Angriffe inklusive Fehlschüssen. Auf dem Handy öffnet **Kampflog** das Protokoll.
 - **Freies Gefecht** wählen und starten. Im Admin kann die Entwicklung beide Seiten bedienen. Partei, Anzahl je Typ, Profil und Route auswählen, dann **Hill halten** oder **HQ angreifen** drücken. Jede Partei startet mit drei Infanterieeinheiten, zwei Panzern und einer Artillerie. Im freien Gefecht wartet die Gegenseite ebenfalls auf Befehle.
-- Für zwei getrennte Browser optional CTM_BLUE_TOKEN und CTM_RED_TOKEN vor dem Serverstart mit unterschiedlichen eigenen Werten setzen. Auf der Spielerkarte unter **Befehle & Log** die Partei und ihr Token eingeben. Alle fünf Rollen- und Parteitokens müssen bei Verwendung verschieden sein. Das ist eine lokale Testfunktion, die volle Kartensicht einschließlich der Aufträge beider Seiten zulässt.
+- Für zwei getrennte Browser optional CTM_BLUE_TOKEN und CTM_RED_TOKEN vor dem Serverstart mit unterschiedlichen eigenen Werten setzen. Für den normalen Einstieg auf der Startseite der LAN-Lobby beitreten. Unter **Aufträge** lassen sich Einheiten entsenden. Alle fünf Rollen- und Parteitokens müssen bei Verwendung verschieden sein. Das ist eine lokale Testfunktion, die volle Kartensicht einschließlich der Aufträge beider Seiten zulässt.
 - Unter **Auswahl** anstelle des HQ-Pools einen bestehenden Auftrag auswählen. Mit kleinerer Anzahl teilen, mit voller Anzahl umleiten oder zurückrufen. Ein Rückruf erhält die verbleibenden HP. Das Ändern von Gefechtsbefehlen ist während einer Pause gesperrt.
 
 Die Testkarte verwendet dieselben HQs und Felsen wie die Sandbox. Die direkte Route nutzt bei Hindernissen A* auf einem internen Raster. West und Ost setzen je einen festen Wegpunkt. Eigene mobile Einheiten können sich ohne Umweg und Tempoverlust passieren, auch in Engstellen und am HQ-Ausgang. Dabei können sich die Symbole überlagern. Gegner, Felsen und feste HQs bleiben Hindernisse. Der Hill zeigt die jeweils allein anwesende Partei und ihre ununterbrochene Präsenzzeit. Bei mehreren Parteien ist er umkämpft.
@@ -58,7 +62,7 @@ Mit **Wegpunkte setzen** bis zu zwölf Stellen auf der Karte antippen, mit dem P
 | Missionsorientiert | Auf der Route bleiben und auf dem Weg nur typgerechtes Bewegungsfeuer einsetzen |
 | Ausweichend | Zusätzlich nach Möglichkeit gegnerische mobile Kräfte mit Abstand umgehen |
 
-Pro Partei gilt der zuletzt gesetzte globale Befehl. **Rückzug zum HQ** führt die eingesetzten Einheiten ohne Verfolgung zurück und erlaubt nur Waffen mit Bewegungsfeuer. **HQ verteidigen** lässt die Kräfte auf dem Rückweg Gefechte aufnehmen. **Am Hill sammeln** setzt vorübergehend den Hill als Ziel. **Entsendung stoppen** verhindert neue Abgänge aus dem Pool und lässt bestehende Aufträge laufen. **Aufträge fortsetzen** hebt den globalen Befehl auf. Der bisherige Wegpunkt bleibt je Einheit erhalten. Ein dauerhafter Rückruf in den Pool ist weiterhin über die Auftragsauswahl möglich.
+Pro Partei gilt der zuletzt gesetzte globale Befehl. **Rückzug zum HQ** führt die eingesetzten Einheiten ohne Verfolgung zurück und erlaubt nur Waffen mit Bewegungsfeuer. **HQ verteidigen** lässt die Kräfte auf dem Rückweg Gefechte aufnehmen. **Am Hill sammeln** setzt vorübergehend den Hill als Ziel. **Entsendung stoppen** verhindert neue Abgänge aus dem Pool und lässt bestehende Aufträge laufen. **Aufträge fortsetzen** hebt den globalen Befehl auf. Der bisherige Wegpunkt bleibt je Einheit erhalten. Ein dauerhafter Rückruf in den Pool ist weiterhin über die Auftragsauswahl möglich. Kampffähige Einheiten im Pool feuern automatisch vom aktiven HQ aus, auch bei Entsendestopp. Ihre verbleibende Nachladezeit gilt bei der nächsten Entsendung weiter.
 
 ### Eskorte
 
@@ -84,7 +88,7 @@ Im aktuellen Teststand geht die Fracht eines zerstörten Sammlers verloren. Wrac
 
 ### Kartenblick pro Partei
 
-Auf der Spielerkarte unter **Ansicht** Blau oder Rot wählen. Das eigene HQ liegt unten, das gegnerische oben. Für einen direkten Einstieg in die rote Ansicht die Spieler-URL mit `?side=red` öffnen. Die Adminansicht behält ihre feste Ausrichtung.
+Auf der Spielerkarte unter **Ansicht** Blau oder Rot wählen. Das eigene HQ liegt unten, das gegnerische oben. Die Startseite zeigt die LAN-Lobby. Beim Beitritt öffnet der Browser `/game/<id>` und richtet die Karte nach der zugewiesenen Partei aus. Für eine reine Vorschau der roten Karte `/spectate?side=red` öffnen. Die Adminansicht behält ihre feste Ausrichtung.
 
 ### Skinset live wechseln
 
@@ -146,3 +150,4 @@ Mehrere parallele Partien und Live-Regelwechsel bei laufender Spielzeit sind off
 - [Technik und Administration](docs/technik-und-admin.md)
 - [Roadmap](docs/roadmap.md)
 - [Implementierungsplan und Abnahmeszenarien](docs/implementierungsplan.md)
+- [Privater Spieltest auf einem Linux-Server](docs/spieltest-server.md)

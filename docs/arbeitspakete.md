@@ -4,11 +4,11 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 
 | Paket | Zuständig | Status | Braucht |
 |---|---|---|---|
-| R1 Start nach Codeänderung | Codex | in Arbeit | – |
+| R1 Start nach Codeänderung | Codex | fertig | – |
 | R2 Spieluhr nach Datenbankfehler | Codex | offen | – |
 | R3 Faire Gefechte | Codex | offen | R1 |
 | B1 Befehle bei veralteter Revision | Codex | offen | – |
-| S1 Skinset bei Reset behalten | Codex | offen | – |
+| S1 Skinset bei Reset behalten | Codex | fertig | – |
 | R4 Missionsprofil vor Gegnern | Codex | offen | R3 |
 | R5 Große Pakete entsenden | Codex | offen | – |
 | R6 Gleiches Tempo in alle Richtungen | Codex | offen | R3 |
