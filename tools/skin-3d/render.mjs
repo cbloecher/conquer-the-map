@@ -24,6 +24,14 @@ const items={
  wreck:['terrain/wreck','Wrack',8.8,192,{turn:true}],
  construction:['terrain/construction','Baustelle',12.6,224,{}],
 }
+// Zusätzliche Bildfolgen: frames Zeilen je Zyklus, length ist die Strecke eines Zyklus in Karteneinheiten.
+const walk=length=>({move:{views:8,frames:8,length,poses:Array.from({length:8},(_,i)=>({walk:i/8}))}})
+const series={
+ infantry:walk(30),'anti-tank':walk(33),worker:walk(40),
+ tank:{move:{views:8,frames:4,length:5.2,poses:[0,1,2,3].map(i=>({track:i/4,part:'hull'}))},turret:{views:16,frames:1,poses:[{part:'turret'}]}},
+}
+// Staub und Spuren: halbe Spurweite und Abstand zum Heck in Karteneinheiten.
+const trails={tank:{kind:'track',half:13,rear:25},supply:{kind:'wheel',half:9,rear:24},collector:{kind:'wheel',half:10,rear:20},artillery:{kind:'wheel',half:11,rear:24}}
 const server=createServer(async(q,r)=>{try{const p=normalize(decodeURIComponent(new URL(q.url,'http://x').pathname)),d=await readFile(join(here,p));r.setHeader('Content-Type',p.endsWith('.html')?'text/html':'text/javascript');r.end(d)}catch{r.statusCode=404;r.end()}})
 await new Promise(d=>server.listen(0,'127.0.0.1',d))
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader',...(process.env.CI_NO_SANDBOX?['--no-sandbox']:[])]})
@@ -34,7 +42,15 @@ for(const [key,[path,label,span,px,{scale=1,radius,turn}]] of Object.entries(ite
  const s=await page.evaluate(a=>window.sheet(...a),[key,px,span])
  await mkdir(dirname(join(out,path)),{recursive:true})
  for(const [k,suffix] of [['base',''],['team','-team']])if(s[k])await writeFile(join(out,path+suffix+'.webp'),Buffer.from(s[k].split(',')[1],'base64'))
- manifest[key]={src:path+'.webp',...(s.team&&{team:path+'-team.webp'}),label,cell:px,size:Math.round(span*SCALE*scale),...(turn&&{turn}),...(radius&&{radius:Math.round(radius*SCALE)})}
+ const extra={}
+ for(const [name,{poses,...info}] of Object.entries(series[key]??{})){
+  const f=await page.evaluate(a=>window.series(...a),[key,px,span,info.views,poses]),file=path+'-'+name
+  await writeFile(join(out,file+'.webp'),Buffer.from(f.base.split(',')[1],'base64'))
+  await writeFile(join(out,file+'-team.webp'),Buffer.from(f.team.split(',')[1],'base64'))
+  extra[name]={src:file+'.webp',team:file+'-team.webp',...info}
+ }
+ if(trails[key])extra.trail=trails[key]
+ manifest[key]={src:path+'.webp',...(s.team&&{team:path+'-team.webp'}),label,cell:px,size:Math.round(span*SCALE*scale),...(turn&&{turn}),...(radius&&{radius:Math.round(radius*SCALE)}),...extra}
 }
 await writeFile(join(out,'manifest.json'),'{\n'+Object.entries(manifest).map(([k,v])=>`  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')+'\n}\n')
 await browser.close();server.close()

@@ -88,7 +88,7 @@ Auf der Spielerkarte unter **Ansicht** Blau oder Rot wählen. Das eigene HQ lieg
 
 ### Skinset live wechseln
 
-Im Admin unter **Skinset** zwischen **Taktische Symbole**, **3D-Figuren** und **Kontrastkarte** wechseln. Verbundene Karten übernehmen die Auswahl während des laufenden Spiels. Die Kontrastkarte nutzt dieselben Symbole mit anderen Spielerfarben, Markierungen und Kartenfarben. Die [3D-Figuren](web/public/art/modern-military-3d/README.md) drehen sich nach ihrer letzten Bewegung. Snapshots speichern das ausgewählte Skinset.
+Im Admin unter **Skinset** zwischen **Taktische Symbole**, **3D-Figuren** und **Kontrastkarte** wechseln. Verbundene Karten übernehmen die Auswahl während des laufenden Spiels. Die Kontrastkarte nutzt dieselben Symbole mit anderen Spielerfarben, Markierungen und Kartenfarben. Die [3D-Figuren](web/public/art/modern-military-3d/README.md) laufen und fahren animiert, mit Staub und Spuren. Der Knopf **✦** auf der Karte schaltet das pro Gerät ab. Bei reduzierter Bewegung im Betriebssystem ist es zunächst aus. Snapshots speichern das ausgewählte Skinset.
 
 ### Rollen und Regelversionen
 

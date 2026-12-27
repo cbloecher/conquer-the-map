@@ -53,7 +53,26 @@ const foot=(o:any)=>pack.value.types[o.kind].symbol==='hq'?50:34
 // Blickrichtung aus der Bewegung. Ansicht 0 zeigt nach rechts, weiter gegen den Uhrzeigersinn.
 const facing=ref<Record<string,number>>({})
 let anchors:Record<string,number[]>={}
+// Gemessener Abstand der Serverstände. Figuren und Lebensbalken gleiten im selben Takt.
+const pace=ref(110)
+let stamp=0
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
+let stored:string|null=null
+try{stored=localStorage.getItem('ctm-effects')}catch{}
+const effects=ref(stored?stored==='on':!calm)
+// Im bewegten Skinset gleitet die Position, sonst steht sie als Attribut.
+const place=(o:any)=>lively.value
+ ?{style:{transform:`translate(${o.x}px,${o.y}px)`,transition:`transform ${pace.value}ms linear`}}
+ :{transform:`translate(${o.x},${o.y})`}
+function toggleEffects(){
+ effects.value=!effects.value
+ try{localStorage.setItem('ctm-effects',effects.value?'on':'off')}catch{}
+}
+const lively=computed(()=>figures.value&&effects.value)
 watch(()=>props.scene.objects,(objects:any)=>{
+ const now=performance.now(),gap=now-stamp
+ stamp=now
+ if(gap<400)pace.value=Math.min(220,Math.max(90,pace.value*.8+gap*1.1*.2))
  const next:Record<string,number[]>={},views:Record<string,number>={}
  for(const id in objects){
   const {x,y,side}=objects[id],from=anchors[id]??[x,y],dx=x-from[0],dy=y-from[1]
@@ -98,16 +117,15 @@ const markers=computed(()=>[
  <circle v-else-if="a.kind==='river'" :r="a.radius" fill="#43809a"/>
  <circle v-else :r="a.radius" fill="#233332" stroke="#81928b"/>
 </g>
-<g v-for="(o,id) in scene.objects" :key="id" :data-unit="id" :transform="'translate('+o.x+','+o.y+')'" :color="o.side==='blue'?blue:red" style="cursor:pointer" @click="!drawing&&(emit('select',id),String(id).startsWith('hq_')&&emit('target',id))">
+<g v-for="(o,id) in scene.objects" :key="id" :data-unit="id" v-bind="place(o)" :color="o.side==='blue'?blue:red" style="cursor:pointer" @click="!drawing&&(emit('select',id),String(id).startsWith('hq_')&&emit('target',id))">
  <template v-if="figures">
   <ellipse v-if="selected===id" :rx="foot(o)*1.15" :ry="foot(o)*.9" fill="#ffffff18" stroke="white" stroke-width="2"/>
   <circle :r="foot(o)" fill="transparent"/>
-  <rect x="-19" :y="flipped?-foot(o)-5:foot(o)-1" height="6" width="38" fill="#0c1614"/>
  </template>
  <circle v-else-if="selected===id" r="34" fill="none" stroke="white" stroke-width="2"/>
  <rect v-if="contrast" x="-26" y="-26" width="52" height="52" rx="8" fill="#111226" stroke="currentColor" stroke-width="3"/>
  <circle v-else-if="!figures" r="26" fill="#102020" stroke="currentColor" stroke-width="3"/>
- <rect x="-18" :y="figures?(flipped?-foot(o)-4:foot(o)):flipped?-33:29" height="4" :width="36*o.hp/pack.types[o.kind].hp" fill="currentColor"/>
+ <rect v-if="!figures" x="-18" :y="flipped?-33:29" height="4" :width="36*o.hp/pack.types[o.kind].hp" fill="currentColor"/>
 </g>
 <g pointer-events="none">
 <template v-if="route?.next&&scene.objects[selected]">
@@ -119,7 +137,16 @@ const markers=computed(()=>[
 <circle r="16" fill="#efe77c"/><text :transform="flipped?'rotate(180)':undefined" text-anchor="middle" y="6" fill="#132323" font-size="18">{{i+1}}</text>
 </g></g>
 </svg>
-<Suspense><Markers :markers="markers" :flipped="flipped" :skin="skin"/></Suspense></div>
-<div class="zoom" @pointerup.stop @pointerdown.stop><button @click="zoom(1.3)">+</button><button @click="zoom(1/1.3)">−</button><button @click="zoom(0)">⌖</button></div>
+<Suspense><Markers :markers="markers" :flipped="flipped" :skin="skin" :lively="lively" :pace="pace"/></Suspense>
+<svg v-if="figures" class="bars" viewBox="0 0 600 800">
+<g v-for="(o,id) in scene.objects" :key="id" v-bind="place(o)">
+ <rect x="-19" :y="flipped?-foot(o)-5:foot(o)-1" height="6" width="38" fill="#0c1614"/>
+ <rect :x="flipped?18-36*o.hp/pack.types[o.kind].hp:-18" :y="flipped?-foot(o)-4:foot(o)" height="4" :width="36*o.hp/pack.types[o.kind].hp" :fill="o.side==='blue'?blue:red"/>
+</g>
+</svg></div>
+<div class="zoom" @pointerup.stop @pointerdown.stop><button @click="zoom(1.3)">+</button><button @click="zoom(1/1.3)">−</button><button @click="zoom(0)">⌖</button><button v-if="figures" :aria-pressed="effects" :title="effects?'Effekte an':'Effekte aus'" aria-label="Bewegungseffekte" :style="{opacity:effects?1:.45}" @click="toggleEffects">✦</button></div>
 </div>
 </template>
+<style scoped>
+.bars{position:absolute;inset:0;pointer-events:none}
+</style>

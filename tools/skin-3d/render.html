@@ -1,13 +1,24 @@
 <!doctype html><meta charset="utf-8"><link rel="icon" href="data:,">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 <script type="module">
-import {render} from './models.js'
+import {render,pose} from './models.js'
 // Ein Streifen je Motiv: acht Ansichten nebeneinander, Ansicht 0 nach rechts, dann gegen den Uhrzeigersinn.
 window.sheet=(kind,px,span)=>{
  const make=()=>{const c=document.createElement('canvas');c.width=px*8;c.height=px;return c}
  const base=make(),team=make();let has=false
  for(let v=0;v<8;v++){const r=render(kind,v,px,span);base.getContext('2d').drawImage(r.base,v*px,0);if(r.team){has=true;team.getContext('2d').drawImage(r.team,v*px,0)}}
  return{base:base.toDataURL('image/webp',.9),team:has?team.toDataURL('image/webp',.9):null}
+}
+// Bildfolge: Spalten sind Ansichten, Zeilen die Haltungen.
+window.series=(kind,px,span,views,poses)=>{
+ const make=()=>{const c=document.createElement('canvas');c.width=px*views;c.height=px*poses.length;return c}
+ const base=make(),team=make()
+ poses.forEach((p,row)=>{
+  Object.assign(pose,{walk:null,track:0,part:'all'},p)
+  for(let v=0;v<views;v++){const r=render(kind,v*8/views,px,span);base.getContext('2d').drawImage(r.base,v*px,row*px);team.getContext('2d').drawImage(r.team,v*px,row*px)}
+ })
+ Object.assign(pose,{walk:null,track:0,part:'all'})
+ return{base:base.toDataURL('image/webp',.86),team:team.toDataURL('image/webp',.86)}
 }
 window.ready=true
 </script>

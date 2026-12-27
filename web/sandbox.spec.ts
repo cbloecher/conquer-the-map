@@ -136,6 +136,11 @@ test('Skinset live wechseln',async({page,browser})=>{
  await expect(viewer.locator('[data-skin="modern-military-3d"]')).toBeVisible()
  await expect(viewer.locator('[data-unit="hq_red"] ellipse')).toBeVisible()
  await figures
+ await expect(viewer.locator('.markers')).toHaveAttribute('data-lively','true')
+ await viewer.getByLabel('Bewegungseffekte').click()
+ await expect(viewer.locator('.markers')).toHaveAttribute('data-lively','false')
+ await viewer.getByLabel('Bewegungseffekte').click()
+ await expect(viewer.locator('.markers')).toHaveAttribute('data-lively','true')
  await expect(viewer.getByText('Aktiv · 1×')).toBeVisible()
  await page.getByLabel('Skinset').selectOption('modern-military')
  await expect(viewer.locator('[data-skin="modern-military"]')).toBeVisible()

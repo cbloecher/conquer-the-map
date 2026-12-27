@@ -5,7 +5,7 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 | Paket | Zuständig | Status | Braucht |
 |---|---|---|---|
 | E1 Gefechtsereignisse | Codex | offen | – |
-| G1 Bewegung und Animation | Claude | in Arbeit | – |
+| G1 Bewegung und Animation | Claude | fertig | – |
 | G2 Gefechtseffekte | Claude | offen | E1, G1 |
 | B1 Befehle bei veralteter Revision | Codex | offen | – |
 | W1 Wracks und Recycling | Codex | offen | – |
@@ -31,6 +31,8 @@ Abnahme: Test mit Treffer, Fehlschuss, gleichzeitiger Zerstörung und Wiederholu
 ## G1 Bewegung und Animation
 
 Gleitende Bewegung zwischen den Serverständen, Laufbilder für Soldaten, umlaufende Ketten, getrennt drehender Panzerturm, Staub und Fahrspuren. Nur im Skinset 3D-Figuren. Schalter für reduzierte Effekte, `prefers-reduced-motion` beachten.
+
+Umgesetzt in `web/src/motion.ts` und `Markers.vue`. Der Schalter ✦ auf der Karte gilt pro Gerät. Bis E1 vorliegt, zielt der Panzerturm auf den nächsten Gegner im Umkreis von 130 Karteneinheiten. Das ist nur Darstellung und kann vom Ziel des Servers abweichen. G2 ersetzt es durch das Ziel aus dem Ereignis.
 
 ## G2 Gefechtseffekte
 

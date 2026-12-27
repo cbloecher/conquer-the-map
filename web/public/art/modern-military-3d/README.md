@@ -10,6 +10,10 @@ Ergänzendes Skin zu den [taktischen Symbolen](../modern-military/README.md). Di
 - `size` ist die Zellbreite in Karteneinheiten. Der Bodenpunkt liegt bei 50 % der Breite und 60 % der Höhe.
 - `turn` markiert Motive, die sich nach der Blickrichtung drehen. Bei Gelände skaliert `radius` das Motiv auf den Radius vom Server.
 
+- `move` ist eine Bildfolge mit Ansichten als Spalten und Haltungen als Zeilen. `length` ist die Strecke eines Zyklus in Karteneinheiten, damit Füße und Ketten nicht rutschen. Beim Panzer zeigt sie nur die Wanne.
+- `turret` ist der Panzerturm in 16 Ansichten, deckungsgleich über die Wanne zu legen.
+- `trail` beschreibt Staub und Spuren: halbe Spurweite `half` und Abstand zum Heck `rear`.
+
 ## Erzeugung
 
 Eigene Modelle aus einfachen Körpern in `tools/skin-3d/models.js`, von Claude für dieses Projekt gebaut, ohne fremde Modelle oder Texturen. Neu rendern:
@@ -26,5 +30,4 @@ Die Anwendung selbst braucht dieses Werkzeug und three.js nicht.
 ## Einschränkungen
 
 - Das Datenmodell kennt keine Blickrichtung. Die Karte leitet sie aus der letzten Bewegung ab, bis dahin blicken beide Seiten zueinander. Nach dem Neuladen beginnt das von vorn.
-- Keine Animationen. Der Turm dreht sich nicht unabhängig vom Panzer.
 - In Chrome mit PixiJS und mit der CSS-Ersatzdarstellung geprüft, nicht auf echten Smartphones.

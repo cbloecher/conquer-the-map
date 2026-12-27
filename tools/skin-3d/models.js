@@ -16,8 +16,9 @@ const olive=M('#6f7a3c',.7),yellow=M('#f2c230',.6),burnt=M('#4a4743',1),rust=M('
 function wrench(s){const w=new T.Group();s.add(w);w.position.set(.75,1.0,.35);C(w,metal,.11,1.7,0,.2,0);add(w,new T.TorusGeometry(.26,.11,8,18,Math.PI*1.5),metal,0,1.3,0,0,.3,Math.PI*.75);return w}
 function soldier(g,ox,oz,kind='rifle',k=1){
  const s=new T.Group();s.position.set(ox,0,oz);s.scale.setScalar(k);g.add(s)
- limb(s,t.deep,.17,[-.05,.85,.2],[.28,.25,.24]);limb(s,t.deep,.17,[-.05,.85,-.2],[-.35,.25,-.24])
- B(s,black,.5,.2,.28,.36,.1,.24);B(s,black,.5,.2,.28,-.28,.1,-.24)
+ for(const z of[1,-1]){let fx=z>0?.28:-.35,fy=0;if(pose.walk!==null){const a=pose.walk*Math.PI*2+ox*1.3+(z>0?0:Math.PI);fx=Math.sin(a)*.62;fy=Math.max(0,Math.cos(a))*.38}
+  limb(s,t.deep,.17,[-.05,.85,z*.2],[fx*.45+.12*(fy>0),.52+fy*.4,z*.22]);limb(s,t.deep,.17,[fx*.45+.12*(fy>0),.52+fy*.4,z*.22],[fx,.22+fy,z*.24]);B(s,black,.5,.2,.28,fx+.08,.1+fy,z*.24)}
+ if(pose.walk!==null)s.position.y=Math.abs(Math.sin(pose.walk*Math.PI*2+ox*1.3))*-.1
  B(s,t.main,.55,.85,.75,0,1.3,0,.2);S(s,skin,.3,.06,2.02,0)
  if(kind==='worker'){
   S(s,yellow,.42,0,2.12,0,.85);C(s,yellow,.5,.07,.06,2.08,0);for(const z of[-.2,.2])B(s,yellow,.6,.8,.12,0,1.32,z,.03);B(s,wood,.6,.14,.8,0,.95,0)
@@ -26,6 +27,8 @@ function soldier(g,ox,oz,kind='rifle',k=1){
  if(kind==='rifle'){B(s,sand,.3,.65,.55,-.4,1.35,0,.12);limb(s,t.main,.13,[0,1.55,.42],[.6,1.3,.2]);limb(s,t.main,.13,[0,1.55,-.42],[.8,1.38,0]);B(s,black,1.25,.17,.13,.8,1.42,.08);B(s,black,.13,.3,.1,.85,1.24,.08);C(s,metal,.045,.5,1.6,1.45,.08,'x')}
  else{limb(s,t.main,.13,[0,1.55,.42],[.45,1.75,.5]);limb(s,t.main,.13,[0,1.55,-.42],[.7,1.7,.3]);C(s,dark,.2,2.7,.15,2.0,.52,'x');C(s,sand,.3,.35,-1.3,2.0,.52,'x',.2);C(s,olive,.29,.3,1.6,2.0,.52,'x');add(s,new T.ConeGeometry(.29,.5,16),olive,2.0,2.0,.52,0,0,-Math.PI/2)}
 }
+// Haltung für das nächste render(): walk 0–1 im Laufzyklus oder null, track 0–1 je Kettenglied, part all|hull|turret.
+export const pose={walk:null,track:0,part:'all'}
 export const models={
  infantry(){const g=new T.Group();soldier(g,1.05,0,'rifle',1.3);soldier(g,-.8,1.3,'rifle',1.3);soldier(g,-.8,-1.3,'rifle',1.3);return g},
  'anti-tank'(){const g=new T.Group();soldier(g,.5,.95,'tube',1.4);soldier(g,-.5,-1.05,'tube',1.4);return g},
@@ -53,12 +56,15 @@ export const models={
  hill(){const g=new T.Group();for(const[r,y,h]of[[4.2,.2,.4],[3.3,.6,.4]]){C(g,grass,r,h,0,y,0,'y',r*.93,14)}
   for(const[x,z,r,h]of[[-.5,-.7,1.7,2.6],[1.35,-.1,1.25,1.7]]){add(g,new T.ConeGeometry(r,h,7),stone,x,.8+h/2,z,0,x*2,0)}
   for(const[x,z,r]of[[-2.4,.9,.4],[-1.7,1.7,.3],[2.5,1.2,.35]])add(g,new T.DodecahedronGeometry(r,0),stone,x,.85,z,x,z,1);return g},
- tank(){const g=new T.Group()
-  for(const z of[-1.15,1.15]){B(g,dark,4.6,.95,.75,0,.52,z,.45);for(let i=0;i<5;i++)C(g,metal,.31,.8,-1.7+i*.85,.48,z,'z');for(let i=0;i<11;i++)B(g,black,.13,.08,.78,-1.75+i*.35,1.0,z,.02);B(g,t.deep,4.5,.12,.85,0,1.1,z,.05)}
-  prism(g,t.main,[[-2.1,.45],[1.7,.45],[2.3,.85],[1.5,1.3],[-2.15,1.3]],1.7)
-  prism(g,t.main,[[-1.35,1.35],[1.0,1.35],[1.15,1.65],[.65,2.1],[-1.1,2.1]],1.65,-.1)
-  C(g,t.deep,.36,.5,1.05,1.75,0,'x');C(g,t.lite,.15,2.4,2.3,1.75,0,'x');C(g,dark,.23,.42,3.45,1.75,0,'x')
-  C(g,t.lite,.36,.16,-.35,2.22,.32);C(g,dark,.24,.18,-.35,2.24,.32);B(g,sand,.5,.4,1.5,-1.75,1.7,0);C(g,metal,.03,1.3,-1,2.7,-.6);return g},
+ tank(){const g=new T.Group(),hull=pose.part!=='turret',tur=pose.part!=='hull'
+  if(hull){const link=M('#69716d',.7),L=3.6,R=.5,P=2*L+2*Math.PI*R,N=22
+   for(const z of[-1.2,1.2]){B(g,black,4.55,.9,.6,0,.52,z,.45)
+    for(let i=0;i<5;i++){const x=-1.7+i*.85;C(g,metal,.3,.7,x,.48,z,'z');for(let k=0;k<3;k++){const a=k*2.094-pose.track*P/N/.3;C(g,black,.07,.76,x+Math.cos(a)*.17,.48+Math.sin(a)*.17,z,'z')}}
+    for(let i=0;i<N;i++){let d=((i+pose.track)/N*P)%P,x,y,a=0;if(d<L){x=-L/2+d;y=R}else if(d<L+Math.PI*R){a=(d-L)/R;x=L/2+Math.sin(a)*R;y=Math.cos(a)*R}else if(d<2*L+Math.PI*R){x=L/2-(d-L-Math.PI*R);y=-R}else{a=Math.PI+(d-2*L-Math.PI*R)/R;x=-L/2+Math.sin(a)*R;y=Math.cos(a)*R}
+     B(g,link,.37,.12,.7,x,.52+y,z,.03,-a)}}
+   prism(g,t.main,[[-2.1,.45],[1.7,.45],[2.3,.85],[1.5,1.3],[-2.15,1.3]],1.6);B(g,sand,.5,.35,1.2,-1.85,1.45,0);for(const z of[-.45,.45])C(g,dark,.14,.5,-2.3,1.15,z,'x')}
+  if(tur){prism(g,t.main,[[-1.25,1.35],[1.0,1.35],[1.15,1.65],[.65,2.1],[-1.0,2.1]],1.65);C(g,t.deep,.36,.5,1.15,1.75,0,'x');C(g,t.lite,.15,2.4,2.4,1.75,0,'x');C(g,dark,.23,.42,3.55,1.75,0,'x');C(g,t.lite,.36,.16,-.25,2.22,.32);C(g,dark,.24,.18,-.25,2.24,.32);C(g,metal,.03,1.3,-.9,2.7,-.6)}
+  return g},
  supply(){const g=new T.Group();B(g,dark,4.6,.25,1.2,0,.75,0)
   for(const x of[-1.6,-.6,1.55])for(const z of[-.85,.85]){C(g,black,.5,.42,x,.5,z,'z');C(g,metal,.22,.46,x,.5,z,'z')}
   B(g,t.main,1.25,1.0,1.9,1.55,1.4,0,.15);B(g,t.main,.95,.75,1.8,1.4,2.15,0,.15);B(g,glass,.08,.48,1.5,1.89,2.17,0);B(g,glass,.55,.42,1.84,1.45,2.17,0);B(g,dark,.1,.35,1.3,2.18,1.3,0)
