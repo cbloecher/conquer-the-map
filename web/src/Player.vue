@@ -443,7 +443,7 @@ h3+.row,h2+.row,.soft+.row{border-top:0}.row.slim{min-height:40px;justify-conten
 .player .fold{width:100%;display:flex;justify-content:space-between;align-items:center;padding:0;background:none;border-top:1px solid #263834;border-radius:0}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}.seg.three{grid-template-columns:repeat(3,1fr);margin:8px 0}.player .seg button{padding:0 4px;font-size:13px;line-height:1.15;hyphens:manual}
 .check{display:flex;align-items:center;gap:10px;min-height:44px}.check input{width:22px;height:22px;accent-color:#c4ed82}
-.final{position:sticky;bottom:-12px;display:flex;gap:8px;margin:4px 0 -12px;padding:6px 0 12px;background:#1a2826}.final button{flex:1}.final button:first-child:not(:last-child):not(.go){flex:1}
+.final{display:flex;gap:8px;margin-top:8px}.final:last-child{position:sticky;bottom:-12px;margin:4px 0 -12px;padding:6px 0 12px;background:#1a2826}.final button{flex:1}.final button:first-child:not(:last-child):not(.go){flex:1}
 .player .go{flex:3!important;width:100%;min-height:52px;border-radius:14px;background:#c4ed82;color:#142118;font-size:16px;font-weight:700}
 .draw{display:flex;align-items:center;gap:8px}.draw p{flex:1}.player .draw .go{width:auto;flex:none!important}
 .banner{position:absolute;z-index:3;top:8px;left:8px;right:8px;margin:0!important;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 4px 14px;background:#5a4a1f;border-radius:14px;font-weight:600}
