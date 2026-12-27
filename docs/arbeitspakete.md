@@ -7,6 +7,7 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 | U1 Spielermenüs umbauen | Claude | fertig | – |
 | R1 Start nach Codeänderung | Codex | fertig | – |
 | R2 Spieluhr nach Datenbankfehler | Codex | in Arbeit | – |
+| H1 Gebäudeschutz im HQ | Codex | offen | R3 |
 | A1 Rückfrage vor Partiewechsel | Codex | offen | – |
 | R3 Faire Gefechte | Codex | offen | R1 |
 | B1 Befehle bei veralteter Revision | Codex | offen | – |
@@ -28,7 +29,7 @@ Neueste Nachricht oben. Der Empfänger löscht sie nach Bearbeitung.
 
 ## Fragen an Christian
 
-- **HQ-Reserve:** Einheiten im HQ schießen mit, sind dort aber unverwundbar. Greift Blau mit allen sechs Einheiten an und Rot behält alle sechs im HQ, gewinnt Blau nur 23 von 60 Partien und verliert im Mittel 5,6 Einheiten, Rot keine. Abwarten lohnt sich dadurch mehr als Angreifen, und das Skriptgefecht endet in sechs von sechs geprüften Läufen nicht mehr. Soll die Reserve schwächer schießen, Treffer abbekommen oder so bleiben?
+- **HQ-Reserve, zweiter Teil:** Der Gebäudeschutz (H1) ist entschieden. Offen ist, ob höchstens vier Einheiten gleichzeitig aus dem HQ feuern. Ohne Grenze gewinnt ein Angriff mit sechs gegen sechs im HQ trotz H1 nur 38 von 100 Partien, mit vier Feuerplätzen 99 bei 4,2 eigenen Verlusten.
 
 ## Gefechtsereignisse (E1, fertig)
 
@@ -54,6 +55,17 @@ Format von `battle.events` als Schnittstelle zwischen Engine und Grafik:
 ## U1 Spielermenüs umbauen
 
 Vier Bereiche: Karte, Truppen, Basis, Meldungen. Ziel antippen öffnet ein kompaktes Entsendeblatt mit einem Hauptknopf. Rohstoff, Hill und Name sind immer sichtbar. Der Admin behält die ausführliche Befehlsansicht.
+
+## H1 Gebäudeschutz im HQ
+
+Entscheidung von Christian, 27.12.2026: Ein Treffer auf das HQ beschädigt das Gebäude und zusätzlich die Einheiten darin. Die Einheiten nehmen weniger Schaden als im freien Feld.
+
+- Das HQ nimmt wie bisher den vollen Matrixschaden.
+- Zusätzlich trifft es eine kampffähige Einheit im Pool mit einem Anteil des Matrixschadens gegen ihren Typ. Vorschlag für den Testwert: 50 %, im Admin einstellbar.
+- Immer die am stärksten beschädigte Einheit zuerst, bei Gleichstand nach ID. In der Simulation (je 100 Partien) blieb zufällig verteilter Schaden bis 50 % fast ohne Verluste, mit dieser Regel verliert die Reserve ein bis zwei Einheiten.
+- HP bleiben über `reserve_hp` erhalten. Bei null ist die Einheit verloren und erzeugt ein `destroyed`-Ereignis an der HQ-Position.
+
+Abnahme: Tests für vollen HQ-Schaden, abgeschwächten Einheitenschaden, Verlust aus dem Pool, Entsenden einer beschädigten Einheit und gleichzeitige Treffer. Alte Spielstände laden weiter.
 
 ## A1 Rückfrage vor Partiewechsel
 
