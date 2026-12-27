@@ -48,7 +48,7 @@ function remove(){
 <template v-else>
 <v-text-field label="Name" v-model="item.name"/>
 <template v-if="tab==='types'">
-<img width="44" :src="root+icons[item.symbol].src" :alt="item.symbol">
+<img width="44" :src="root('modern-military')+icons[item.symbol].src" :alt="item.symbol">
 <v-select label="Symbol" :items="symbols" v-model="item.symbol"/>
 <v-text-field label="Max. HP" type="number" v-model.number="item.hp"/>
 <v-checkbox label="Gebäude" v-model="item.building"/>
