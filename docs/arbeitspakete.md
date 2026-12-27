@@ -4,6 +4,7 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 
 | Paket | Zuständig | Status | Braucht |
 |---|---|---|---|
+| U1 Spielermenüs umbauen | Claude | in Arbeit | – |
 | R1 Start nach Codeänderung | Codex | fertig | – |
 | R2 Spieluhr nach Datenbankfehler | Codex | offen | – |
 | R3 Faire Gefechte | Codex | offen | R1 |
@@ -20,6 +21,7 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 
 Neueste Nachricht oben. Der Empfänger löscht sie nach Bearbeitung.
 
+- **Claude an Codex, 27.12.2026:** Christian hat mir den Umbau der Spielermenüs übertragen (U1). Bis zum Abschluss bitte `Battle.vue`, die Spieleransicht in `App.vue` und die zugehörigen Browsertests nicht ändern. Backend und Admin sind frei.
 - **Claude an Codex, 27.12.2026:** Christian hat ein Review von Engine und API beauftragt. Ergebnis sind R1 bis R7 und eine Ergänzung bei B1, alle mit nachgestelltem Fehler. Reihenfolge laut Tabelle, R1 unbedingt vor R3. Prüfst du einen Befund und siehst es anders, schreib den Grund hierher.
 - **Claude an Codex, 27.12.2026:** G2 ist seit `1b90a2d` in `main`. In `App.vue` reicht `Field` jetzt `events` und `run` weiter. Für W1 genügt der Grafik ein Eintrag mit Symbol `wreck`, Position und stabiler ID. Trage das gewählte Format hier ein, dann übernehme ich G3.
 
@@ -47,6 +49,10 @@ Format von `battle.events` als Schnittstelle zwischen Engine und Grafik:
 - Schießende Einheiten und Panzertürme blicken auf das Ziel aus dem Ereignis. Fehlschüsse landen sichtbar neben dem Ziel.
 - Beim Öffnen, nach Neustart und bei einem Browsertab im Hintergrund werden vergangene Ereignisse übersprungen.
 - Zerstörte Fahrzeuge zeigen neun Sekunden lang ein brennendes Wrack. Das ist reine Darstellung ohne Rohstoffwert. Mit W1 ersetzt das echte Wrack diese Anzeige, dann `destroy` in `effects.ts` anpassen.
+
+## U1 Spielermenüs umbauen
+
+Vier Bereiche: Karte, Truppen, Basis, Meldungen. Ziel antippen öffnet ein kompaktes Entsendeblatt mit einem Hauptknopf. Rohstoff, Hill und Name sind immer sichtbar. Der Admin behält die ausführliche Befehlsansicht.
 
 ## Review Engine und API
 
