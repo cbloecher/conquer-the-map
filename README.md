@@ -60,6 +60,8 @@ Im Admin startet **Flussgefecht** eine Karte mit einem begehbaren Übergang. Dir
 
 Oben stehen immer Name, Hill und Rohstoff. Ein Tipp auf den Namen öffnet Lobby, Platzfreigabe und Bewegungseffekte. Unter **Verhalten und Weg** heißen die Profile Halten (Defensiv), Jagen (Aggressiv), Durchbrechen (Missionsorientiert) und Meiden (Ausweichend). Links und rechts herum gelten aus Sicht des Spielers. Eine **Eigene Strecke** ab zwei Punkten lässt sich als Patrouille ständig ablaufen. Der Admin verwendet weiterhin die ausführliche Befehlsansicht, auf die sich die folgenden Abschnitte beziehen.
 
+Geräusche startet der Browser erst nach der ersten Berührung. „Ton an/aus“ steht im Partiemenü (Tipp auf den eigenen Namen). Die Dateien unter `web/public/sound/` erzeugt `python tools/sound/render.py`, ohne fremde Aufnahmen.
+
 ### Pakete, Patrouillen und globale Befehle
 
 Für ein gemischtes Paket zum Beispiel zwei Infanterieeinheiten und einen Panzer einstellen, Artillerie auf null lassen. Das Paket erhält einen gemeinsamen Auftrag. Jede Einheit bewegt sich mit ihrem eigenen Tempo. Ist ein Typ nicht in der angeforderten Menge verfügbar, bleibt der gesamte Auftrag unverändert. Beim Teilen wählt der Server innerhalb jedes Typs die niedrigsten IDs.

@@ -17,7 +17,7 @@ Regeln stehen in [AGENTS.md](../AGENTS.md). Status: offen, in Arbeit, fertig. Fe
 | R6 Gleiches Tempo in alle Richtungen | Codex | offen | R3 |
 | R7 Rechenspitzen beim Ausweichen | Codex | offen | – |
 | W1 Wracks und Recycling | Codex | offen | – |
-| T1 Sound erzeugen und einbauen | Claude | in Arbeit | – |
+| T1 Sound erzeugen und einbauen | Claude | fertig | – |
 | G3 Echte Wracks anzeigen | Claude | offen | W1 |
 
 ## Briefkasten

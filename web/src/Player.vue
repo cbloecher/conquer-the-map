@@ -3,6 +3,7 @@ import {computed,nextTick,onBeforeUnmount,ref,watch} from 'vue'
 import Field from './Map.vue'
 import {artwork,root,type Artwork} from './art'
 import {useCommands} from './commands'
+import {createSound,shotSound} from './sound'
 const props=defineProps<{world:any,online:boolean,joined:boolean,name:string,token:string,error:string}>()
 const side=defineModel<string>('side',{required:true})
 const emit=defineEmits(['release'])
@@ -38,6 +39,8 @@ function open(next:Tab){tab.value=next;sheet.value=null;menu.value=false;if(next
 const menu=ref(false)
 const field=ref<InstanceType<typeof Field>>()
 
+const sound=createSound(),{on:audible,played:sounds}=sound
+onBeforeUnmount(sound.dispose)
 const toast=ref<{text:string,bad:boolean}|null>(null)
 let timer=0
 function say(text:string,bad=false){
@@ -49,6 +52,7 @@ onBeforeUnmount(()=>clearTimeout(timer))
 async function run(path:'orders'|'global'|'production',payload:object,done:string){
  const problem=await send(path,side.value,payload)
  say(problem??done,!!problem)
+ sound.play(problem?'denied':'order')
  return !problem
 }
 
@@ -231,6 +235,39 @@ function report(text:string,tone='',tick=props.world.tick){
  if(tab.value==='news')seen.value=news.value.length
 }
 const colour=(s:string)=>s==='blue'?'Blau':'Rot'
+// Kartenposition für links und rechts, aus Sicht des Spielers.
+const across=(x:number)=>(flipped.value?600-x:x)/600
+let kinds:Record<string,string>={},spots:Record<string,number[]>={}
+function hear(battle:any,after:number){
+ kinds={...kinds,...battle.pool}
+ for(const id in objects.value)kinds[id]=objects.value[id].kind
+ const symbol=(id:string)=>types.value[kinds[id]]?.symbol??''
+ for(const e of battle.events){
+  if(e.id<=after)continue
+  const later=Math.random()*.12
+  if(e.type==='shot'){
+   sound.play(shotSound(symbol(e.source)),across(e.from[0]),later)
+   if(e.damage>0&&!['infantry','worker'].includes(symbol(e.target)))sound.play('impact',across(e.to[0]),later+.12)
+  }else sound.play(['infantry','worker','anti-tank'].includes(types.value[e.kind]?.symbol)?'impact':'explosion',across(e.at[0]),later+.25)
+ }
+}
+function engines(){
+ let moving=0
+ const now:Record<string,number[]>={}
+ for(const [id,o] of Object.entries(objects.value)){
+  now[id]=[o.x,o.y]
+  const before=spots[id]
+  if(before&&(before[0]!==o.x||before[1]!==o.y)&&['tank','supply','artillery','collector'].includes(types.value[o.kind].symbol))moving++
+ }
+ spots=now
+ sound.drive(props.world.status==='running'?moving:0)
+}
+watch(()=>props.world.status,status=>{if(status!=='running')sound.drive(0)})
+watch(()=>b.value?.winner,(now,before)=>{
+ if(!now||before===undefined)return
+ if(['hq_blue','hq_red'].some(id=>!(objects.value[id]?.hp>0)))sound.play('collapse')
+ if(now!=='unentschieden')sound.play(!played.value||now===side.value?'victory':'defeat',.5,1.2)
+})
 watch(()=>props.world,()=>{
  const battle=b.value
  if(!battle)return
@@ -241,21 +278,26 @@ watch(()=>props.world,()=>{
   cursor=newest;hill=battle.hill;shelled={};making=current;left={...(economy.value?.sources??{})}
   return
  }
+ hear(battle,cursor)
+ engines()
  for(const e of battle.events){
   if(e.id<=cursor)continue
   if(e.type==='destroyed')report((own?(e.side===side.value?'Verloren: ':'Zerstört: '):colour(e.side)+' verliert: ')+types.value[e.kind].name,e.side===side.value?'bad':'good',e.tick)
   else if(e.target.startsWith('hq_')&&e.tick-(shelled[e.target]??-999)>100){
    const mine=e.target==='hq_'+side.value
    report(own?(mine?'Dein HQ wird beschossen':'Deine Truppen beschießen das gegnerische HQ'):'HQ '+colour(e.target.slice(3))+' wird beschossen',mine?'bad':'good',e.tick)
+   if(own&&mine)sound.play('alarm')
    shelled[e.target]=e.tick
   }
  }
  cursor=Math.max(cursor,newest)
  if(battle.hill!==hill){
   hill=battle.hill
+  if(hill===side.value)sound.play('hill-won')
+  else if(own&&hill===enemy.value)sound.play('hill-lost')
   report(hill==='neutral'?'Der Hill ist frei':hill==='umkämpft'?'Der Hill ist umkämpft':own?(hill===side.value?'Du hältst den Hill':'Der Gegner hält den Hill'):colour(hill)+' hält den Hill',hill===side.value?'good':hill===enemy.value?'bad':'')
  }
- if(making&&own&&props.world.tick>=making.at&&current?.at!==making.at)report(types.value[making.kind].name+' ist fertig','good')
+ if(making&&own&&props.world.tick>=making.at&&current?.at!==making.at){report(types.value[making.kind].name+' ist fertig','good');sound.play('ready')}
  making=current
  for(const [i,n] of Object.entries<number>(economy.value?.sources??{})){
   if(!n&&left[i])report('Quelle '+whereIs(scene.value.terrain[Number(i)])+' ist leer')
@@ -270,7 +312,7 @@ const result=computed(()=>{
 })
 </script>
 <template>
-<div class="player" :data-status="world.status" :data-tick="world.tick" :data-speed="world.speed">
+<div class="player" :data-status="world.status" :data-tick="world.tick" :data-speed="world.speed" :data-sounds="sounds">
 <header class="top">
  <button class="chip who" aria-label="Partiemenü" :aria-expanded="menu" @click="menu=!menu"><i class="dot" :class="played?side:'none'"/><span>{{played?(name||(side==='blue'?'Blau':'Rot')):'Zuschauer'}}</span></button>
  <span class="gap"/>
@@ -283,6 +325,7 @@ const result=computed(()=>{
  <p>{{({paused:'Pausiert',running:'Läuft',ended:'Beendet'} as Record<string,string>)[world.status]}} · Tempo {{world.speed}}× · {{clock(world.tick)}}</p>
  <button v-if="!played" @click="side=enemy;menu=false">Karte drehen</button>
  <button v-if="field?.figures" :aria-pressed="field.effects" @click="field.toggleEffects()">Bewegungseffekte {{field.effects?'an':'aus'}}</button>
+ <button :aria-pressed="audible" @click="sound.toggle()">Ton {{audible?'an':'aus'}}</button>
  <a href="/">Zur Lobby</a>
  <button v-if="joined" class="danger" @click="emit('release')">Platz freigeben</button>
 </div>
