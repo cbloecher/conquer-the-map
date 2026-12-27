@@ -86,7 +86,7 @@ class State(Model):
     rng: int
     tick: int = 0
     revision: int = 1
-    skin: Literal["modern-military", "contrast"] = "modern-military"
+    skin: Literal["modern-military", "modern-military-3d", "contrast"] = "modern-military"
     rule_version: int | None = None
     speed: Literal[1, 2, 4] = 1
     status: Literal["paused", "running", "ended"] = "paused"

@@ -114,7 +114,7 @@ async def live(ws: WebSocket):
 class Command(Model):
     action: Literal["start", "pause", "step", "end", "reset", "speed", "snapshot", "restore", "edit", "new", "activate", "training", "weapons", "skin"]
     revision: int
-    skin: Literal["modern-military", "contrast"] | None = None
+    skin: Literal["modern-military", "modern-military-3d", "contrast"] | None = None
     weapons: dict[str, Weapon] | None = None
     river: bool = False
     economy: bool = False

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modern Military 3D – Vorschau</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101a18;color:#e2eee9;font:14px/1.5 system-ui,sans-serif}
+header{padding:12px}h1{font-size:20px;margin:0}h2{font-size:14px;margin:0;padding:8px 12px 4px}
+#status{margin:0;color:#a1b5b0}#status.bad{color:#ff9486}
+.controls{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px}.controls label{display:flex;align-items:center;gap:6px}
+input{width:44px;height:32px;padding:2px;background:#1d302d;border:1px solid #415650;border-radius:6px}
+#motifs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:12px}
+.views{display:grid;grid-template-columns:repeat(8,1fr);background:linear-gradient(90deg,#182c29,#31493f)}
+canvas{display:block;width:100%}
+</style>
+</head>
+<body>
+<header><h1>Modern Military – 3D</h1><p id="status" role="status">Wird geladen …</p>
+<div class="controls">
+<label><input type="color" value="#66ceff">Farbe 1</label><label><input type="color" value="#ff8777">Farbe 2</label>
+<label><input type="color" value="#c4ed82">Farbe 3</label><label><input type="color" value="#d9a8ff">Farbe 4</label>
+</div></header>
+<main id="motifs"></main>
+<script type="module">
+const status=document.getElementById('status'),inputs=[...document.querySelectorAll('input')],redraw=[]
+const load=src=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(Error(src));i.src=src})
+try{
+ const r=await fetch('manifest.json')
+ if(!r.ok)throw Error('manifest.json')
+ const entries=Object.entries(await r.json())
+ const sheets=await Promise.all(entries.map(([,e])=>Promise.all([load(e.src),e.team?load(e.team):null])))
+ entries.forEach(([key,e],n)=>{
+  const box=document.createElement('section'),h=document.createElement('h2'),row=document.createElement('div')
+  h.textContent=e.label+' · '+key+(e.team?'':' · ohne Spielerfarbe');row.className='views';box.append(h,row)
+  document.getElementById('motifs').append(box)
+  const [base,team]=sheets[n],size=e.cell
+  if(base.naturalWidth!==8*size||base.naturalHeight!==size)throw Error('Maße '+key)
+  for(let v=0;v<8;v++){
+   const c=document.createElement('canvas'),t=document.createElement('canvas');c.width=c.height=t.width=t.height=size;row.append(c)
+   const draw=()=>{
+    const x=c.getContext('2d'),y=t.getContext('2d');x.clearRect(0,0,size,size);x.drawImage(base,-v*size,0)
+    if(!team)return
+    y.globalCompositeOperation='copy';y.drawImage(team,-v*size,0)
+    y.globalCompositeOperation='multiply';y.fillStyle=inputs[v%4].value;y.fillRect(0,0,size,size)
+    y.globalCompositeOperation='destination-in';y.drawImage(team,-v*size,0);x.drawImage(t,0,0)
+   }
+   draw();redraw.push(draw)
+  }
+ })
+ for(const i of inputs)i.oninput=()=>redraw.forEach(f=>f())
+ status.textContent=entries.length+' Motive, je 8 Ansichten'
+}catch(e){status.className='bad';status.textContent='Laden fehlgeschlagen: '+e.message+'. Über den Entwicklungsserver öffnen.'}
+</script>
+</body>
+</html>

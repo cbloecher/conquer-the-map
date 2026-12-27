@@ -1,6 +1,15 @@
-export type Artwork = Record<string,{src:string,label:string}>
-export const root = '/art/modern-military/'
-export const artwork:Promise<Artwork> = fetch(root+'manifest.json').then(async response=>{
- if(!response.ok) throw Error('Symbolverzeichnis fehlt')
- return response.json()
-})
+// Einträge mit cell sind Streifen aus acht Ansichten, siehe public/art/modern-military-3d/README.md.
+export type Art={src:string,label:string,team?:string,cell?:number,size?:number,radius?:number,turn?:boolean}
+export type Artwork=Record<string,Art>
+export const root=(skin:string)=>skin==='modern-military-3d'?'/art/modern-military-3d/':'/art/modern-military/'
+const manifests:Record<string,Promise<Artwork>>={}
+export function artwork(skin:string){
+ const path=root(skin)
+ return manifests[path]??=fetch(path+'manifest.json').then(response=>{
+  if(!response.ok)throw Error('Symbolverzeichnis fehlt')
+  return response.json()
+ }).catch(error=>{
+  delete manifests[path]
+  throw error
+ })
+}

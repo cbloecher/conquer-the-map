@@ -47,13 +47,30 @@ function move(e:PointerEvent){
 const contrast=computed(()=>props.skin==='contrast')
 const blue=computed(()=>contrast.value?'#5fffee':'#66ceff')
 const red=computed(()=>contrast.value?'#ffcd55':'#ff8777')
+const figures=computed(()=>props.skin==='modern-military-3d')
+// Abstand von der Mitte bis unter die Figur, zugleich Trefferradius.
+const foot=(o:any)=>pack.value.types[o.kind].symbol==='hq'?50:34
+// Blickrichtung aus der Bewegung. Ansicht 0 zeigt nach rechts, weiter gegen den Uhrzeigersinn.
+const facing=ref<Record<string,number>>({})
+let anchors:Record<string,number[]>={}
+watch(()=>props.scene.objects,(objects:any)=>{
+ const next:Record<string,number[]>={},views:Record<string,number>={}
+ for(const id in objects){
+  const {x,y,side}=objects[id],from=anchors[id]??[x,y],dx=x-from[0],dy=y-from[1]
+  const moved=Math.hypot(dx,dy)>=5
+  next[id]=moved?[x,y]:from
+  views[id]=moved?(Math.round(Math.atan2(-dy,dx)*4/Math.PI)+8)%8:facing.value[id]??(side==='blue'?2:6)
+ }
+ anchors=next
+ facing.value=views
+},{immediate:true})
 const markers=computed(()=>[
  ...props.scene.terrain.filter((t:any)=>t.kind!=='river').map((t:any,i:number)=>({
-  key:'t:'+i,x:t.x,y:t.y,size:t.kind==='hill'?58:t.radius*1.55,
+  key:'t:'+i,x:t.x,y:t.y,radius:t.radius,view:i%8,size:t.kind==='hill'?58:t.radius*1.55,
   color:t.kind==='hill'?'#dfeca0':t.kind==='source'?'#f3bd64':'#abb9b4',symbol:t.kind
  })),
  ...Object.entries(props.scene.objects).map(([key,o]:[string,any])=>({
-  key,x:o.x,y:o.y,size:40,color:o.side==='blue'?blue.value:red.value,symbol:pack.value.types[o.kind].symbol
+  key,x:o.x,y:o.y,view:facing.value[key]??0,size:40,color:o.side==='blue'?blue.value:red.value,symbol:pack.value.types[o.kind].symbol
  }))
 ])
 </script>
@@ -82,10 +99,15 @@ const markers=computed(()=>[
  <circle v-else :r="a.radius" fill="#233332" stroke="#81928b"/>
 </g>
 <g v-for="(o,id) in scene.objects" :key="id" :data-unit="id" :transform="'translate('+o.x+','+o.y+')'" :color="o.side==='blue'?blue:red" style="cursor:pointer" @click="!drawing&&(emit('select',id),String(id).startsWith('hq_')&&emit('target',id))">
- <circle v-if="selected===id" r="34" fill="none" stroke="white" stroke-width="2"/>
+ <template v-if="figures">
+  <ellipse v-if="selected===id" :rx="foot(o)*1.15" :ry="foot(o)*.9" fill="#ffffff18" stroke="white" stroke-width="2"/>
+  <circle :r="foot(o)" fill="transparent"/>
+  <rect x="-19" :y="flipped?-foot(o)-5:foot(o)-1" height="6" width="38" fill="#0c1614"/>
+ </template>
+ <circle v-else-if="selected===id" r="34" fill="none" stroke="white" stroke-width="2"/>
  <rect v-if="contrast" x="-26" y="-26" width="52" height="52" rx="8" fill="#111226" stroke="currentColor" stroke-width="3"/>
- <circle v-else r="26" fill="#102020" stroke="currentColor" stroke-width="3"/>
- <rect x="-18" :y="flipped?-33:29" height="4" :width="36*o.hp/pack.types[o.kind].hp" fill="currentColor"/>
+ <circle v-else-if="!figures" r="26" fill="#102020" stroke="currentColor" stroke-width="3"/>
+ <rect x="-18" :y="figures?(flipped?-foot(o)-4:foot(o)):flipped?-33:29" height="4" :width="36*o.hp/pack.types[o.kind].hp" fill="currentColor"/>
 </g>
 <g pointer-events="none">
 <template v-if="route?.next&&scene.objects[selected]">
@@ -97,7 +119,7 @@ const markers=computed(()=>[
 <circle r="16" fill="#efe77c"/><text :transform="flipped?'rotate(180)':undefined" text-anchor="middle" y="6" fill="#132323" font-size="18">{{i+1}}</text>
 </g></g>
 </svg>
-<Suspense><Markers :markers="markers" :flipped="flipped"/></Suspense></div>
+<Suspense><Markers :markers="markers" :flipped="flipped" :skin="skin"/></Suspense></div>
 <div class="zoom" @pointerup.stop @pointerdown.stop><button @click="zoom(1.3)">+</button><button @click="zoom(1/1.3)">−</button><button @click="zoom(0)">⌖</button></div>
 </div>
 </template>

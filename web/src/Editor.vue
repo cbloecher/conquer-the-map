@@ -4,7 +4,7 @@ import {VTextField,VSelect,VCheckbox,VBtn} from 'vuetify/components'
 import {artwork,root} from './art'
 const props=defineProps<{draft:string,selected:string}>()
 const emit=defineEmits(['update:draft','save'])
-const icons=await artwork
+const icons=await artwork('modern-military')
 const symbols=Object.entries(icons).filter(([,v])=>!v.src.startsWith('terrain/')).map(([value,v])=>({value,title:v.label}))
 const data=ref(JSON.parse(props.draft))
 const pack=computed(()=>data.value.packs[data.value.pack])

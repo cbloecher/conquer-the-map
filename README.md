@@ -88,7 +88,7 @@ Auf der Spielerkarte unter **Ansicht** Blau oder Rot wählen. Das eigene HQ lieg
 
 ### Skinset live wechseln
 
-Im Admin unter **Skinset** zwischen **Modern Military** und **Kontrastkarte** wechseln. Verbundene Karten übernehmen die Auswahl während des laufenden Spiels. Die Kontrastkarte nutzt dieselben Symbole mit anderen Spielerfarben, Markierungen und Kartenfarben. Snapshots speichern das ausgewählte Skinset.
+Im Admin unter **Skinset** zwischen **Taktische Symbole**, **3D-Figuren** und **Kontrastkarte** wechseln. Verbundene Karten übernehmen die Auswahl während des laufenden Spiels. Die Kontrastkarte nutzt dieselben Symbole mit anderen Spielerfarben, Markierungen und Kartenfarben. Die [3D-Figuren](web/public/art/modern-military-3d/README.md) drehen sich nach ihrer letzten Bewegung. Snapshots speichern das ausgewählte Skinset.
 
 ### Rollen und Regelversionen
 
@@ -140,6 +140,7 @@ Mehrere parallele Partien und Live-Regelwechsel bei laufender Spielzeit sind off
 
 ## Dokumentation
 
+- [Zusammenarbeit und Zuständigkeiten](AGENTS.md), [Arbeitspakete](docs/arbeitspakete.md)
 - [Artwork-Auftrag für Claude Code](docs/artwork-briefing.md)
 - [Spieldesign](docs/spieldesign.md)
 - [Technik und Administration](docs/technik-und-admin.md)

@@ -95,7 +95,8 @@ function edit(){
 <button @click="request('training',{seed,economy:true})">Wirtschaftsgefecht</button>
 <label>Skinset
 <select aria-label="Skinset" :value="world.skin" @change="request('skin',{skin:($event.target as HTMLSelectElement).value})">
-<option value="modern-military">Modern Military</option>
+<option value="modern-military">Taktische Symbole</option>
+<option value="modern-military-3d">3D-Figuren</option>
 <option value="contrast">Kontrastkarte</option>
 </select></label>
 <h3>Spielzeit</h3>

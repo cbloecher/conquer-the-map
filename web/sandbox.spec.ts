@@ -114,6 +114,7 @@ test('Wirtschaft',async({page})=>{
 })
 
 test('Skinset live wechseln',async({page,browser})=>{
+ const figures=page.waitForResponse(r=>r.url().endsWith('/modern-military-3d/units/tank-team.webp')&&r.ok())
  await page.goto('/admin/')
  await page.getByPlaceholder('Admin-Token').fill('test-only')
  await page.getByText('Anmelden').click()
@@ -130,6 +131,11 @@ test('Skinset live wechseln',async({page,browser})=>{
  await expect(viewer.getByText('Aktiv · 1×')).toBeVisible()
  await page.getByLabel('Skinset').selectOption('contrast')
  await expect(viewer.locator('[data-skin="contrast"]')).toBeVisible()
+ await expect(viewer.getByText('Aktiv · 1×')).toBeVisible()
+ await page.getByLabel('Skinset').selectOption('modern-military-3d')
+ await expect(viewer.locator('[data-skin="modern-military-3d"]')).toBeVisible()
+ await expect(viewer.locator('[data-unit="hq_red"] ellipse')).toBeVisible()
+ await figures
  await expect(viewer.getByText('Aktiv · 1×')).toBeVisible()
  await page.getByLabel('Skinset').selectOption('modern-military')
  await expect(viewer.locator('[data-skin="modern-military"]')).toBeVisible()
